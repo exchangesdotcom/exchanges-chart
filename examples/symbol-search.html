@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Symbol search</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const markets = [
+    { symbol: "ACME", description: "Acme Corporation", exchange: "TEST", type: "stock" },
+    { symbol: "BOLT", description: "Bolt Industries", exchange: "TEST", type: "stock" },
+    { symbol: "WAVE", description: "Wave Holdings", exchange: "TEST", type: "stock" }
+  ];
+
+  const chart = ExchangesChart.create("#chart", {
+    symbol: "ACME",
+    resolution: "1D",
+    wheel: "ctrl",
+    datafeed: {
+      ...ExchangesChart.randomWalkFeed(),        // made-up prices for any symbol
+      searchSymbols: text => markets.filter(m =>
+        (m.symbol + " " + m.description).toLowerCase().includes(text.toLowerCase())),
+      resolveSymbol: symbol => ({ ...markets.find(m => m.symbol === symbol), decimals: 2 })
+    }
+  });
+  chart.on("symbol", e => console.log("Now showing " + e.symbol));
+</script>
+</body>
+</html>

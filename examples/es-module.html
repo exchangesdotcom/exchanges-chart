@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A chart from an ES module</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script type="module">
+  import ExchangesChart from "https://chart.info/lib/1.8.1/exchanges-chart.mjs";
+
+  const chart = ExchangesChart.create("#chart", {
+    symbol: "DEMO",
+    datafeed: ExchangesChart.randomWalkFeed(),   // made-up prices
+    wheel: "ctrl"
+  });
+</script>
+</body>
+</html>

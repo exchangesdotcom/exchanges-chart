@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A live price</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const bars = madeUpBars(300);
+  const chart = ExchangesChart.create("#chart", { name: "My market", data: bars, wheel: "ctrl" });
+
+  // A new price for the last bar, four times a second. Yours come from your own stream.
+  const last = { ...bars[bars.length - 1] };
+  setInterval(() => {
+    last.close *= 1 + (Math.random() - 0.5) * 0.004;
+    last.high = Math.max(last.high, last.close);
+    last.low = Math.min(last.low, last.close);
+    chart.update(last);    // the same time replaces the last bar, a newer time adds one
+  }, 250);
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

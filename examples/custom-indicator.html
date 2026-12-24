@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An indicator of your own in JavaScript</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  // Register it before the chart is made. It joins the Indicators menu of every chart.
+  ExchangesChart.registerIndicator({
+    id: "midpoint",
+    name: "Midpoint",
+    pane: "price",                        // "own" gives it a pane of its own
+    params: { length: { value: 20, min: 2, max: 200, label: "Length" } },
+
+    // bars.open, high, low, close, volume and time are arrays; bars.length is their length.
+    compute(bars, { length }) {
+      const middle = [];
+      for (let i = 0; i < bars.length; i++) {
+        if (i < length - 1) { middle.push(null); continue; }     // not enough bars yet
+        let high = -Infinity, low = Infinity;
+        for (let j = i - length + 1; j <= i; j++) {
+          high = Math.max(high, bars.high[j]);
+          low = Math.min(low, bars.low[j]);
+        }
+        middle.push((high + low) / 2);
+      }
+      return { lines: [{ name: "Middle", values: middle, color: "#0b6e99", width: 2 }] };
+    }
+  });
+
+  const chart = ExchangesChart.create("#chart", {
+    name: "My market",
+    data: madeUpBars(300),
+    indicators: [{ type: "midpoint", length: 30 }],
+    wheel: "ctrl"
+  });
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

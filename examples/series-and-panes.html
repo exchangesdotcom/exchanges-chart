@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More series, a second scale and a pane</title>
+</head>
+<body>
+<div id="chart" style="height: 520px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const bars = madeUpBars(300);
+  const chart = ExchangesChart.create("#chart", { name: "My market", data: bars, volume: false, wheel: "ctrl" });
+
+  // A line on the price scale.
+  chart.addSeries({
+    type: "line", name: "Fair value", color: "#0b6e99",
+    data: bars.map((b, i) => ({ time: b.time, value: b.close * (1 + Math.sin(i / 9) * 0.03) }))
+  });
+
+  // Steps on a scale of their own at the left edge; each value stands until the next.
+  chart.addSeries({
+    type: "step", scale: "left", gaps: "carry", name: "Rate", color: "#a8660a",
+    format: value => value.toFixed(2) + "%",
+    data: bars.filter((b, i) => i % 30 === 0).map((b, i) => ({ time: b.time, value: 3 + (i % 4) * 0.25 }))
+  });
+
+  // A pane under the prices.
+  const pane = chart.addPane({ title: "Net flow", height: 110 });
+  const flow = chart.addSeries({
+    type: "histogram", pane, name: "Net",
+    data: bars.map((b, i) => ({ time: b.time, value: Math.round(Math.sin(i / 5) * 400) }))
+  });
+
+  // A live point: the same time replaces the last one, a newer time adds one.
+  flow.update({ time: bars[299].time, value: 250 });
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders and positions on the chart</title>
+</head>
+<body>
+<div id="chart"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  // A practice broker with made-up prices and money. Put your own functions in its place.
+  const sim = ExchangesChart.tradingSimulator({
+    instrument: { symbol: "SIM", tickSize: 0.05, priceFormat: 2, lotStep: 1, currency: "USD" },
+    balance: 100000,
+    spread: 0.1,
+    walk: { seed: 7, start: 128, bars: 300, barMs: 300000, ticks: 30 }
+  });
+
+  const chart = ExchangesChart.create("#chart", {
+    symbol: "SIM", resolution: "5", data: sim.history(), wheel: "ctrl",
+    height: 440            // the chart's own height; the account panel stands under it
+  });
+  const trading = chart.trading({
+    broker: sim.broker,
+    account: sim.account,
+    instrument: sim.instrument,
+    accountPanel: "open"
+  });
+  sim.connect(trading, chart);         // prices, orders and positions reach the chart
+
+  // Prices must stand on the market's steps of 0.05.
+  const at = change => Math.round(sim.quote().last * change * 20) / 20;
+  sim.broker.placeOrder({ side: "buy", type: "market", quantity: 100, takeProfit: at(1.012), stopLoss: at(0.99) });
+  sim.broker.placeOrder({ side: "buy", type: "limit", quantity: 50, price: at(0.994) });
+  sim.start(1000);                     // a new price every second
+
+  trading.on("request", r => console.log("Asked to " + r.kind));
+</script>
+</body>
+</html>

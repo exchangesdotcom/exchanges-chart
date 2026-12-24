@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How do I…?
+    url: https://chart.info/docs
+    about: The documentation, with a working example for each common job
+  - name: Something private
+    url: https://chart.info/licence
+    about: Write to hello@chart.info

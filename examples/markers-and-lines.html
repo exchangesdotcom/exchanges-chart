@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markers, price lines and shaded dates</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const bars = madeUpBars(300);
+  const chart = ExchangesChart.create("#chart", { name: "My market", data: bars, wheel: "ctrl" });
+  chart.setVisible(bars[200].time, bars[299].time);
+
+  // Marks on bars.
+  chart.setMarkers([
+    { t: bars[225].time, side: "buy", price: bars[225].close, text: "Bought", detail: [["Quantity", "100"]] },
+    { t: bars[268].time, side: "sell", price: bars[268].close, text: "Sold" },
+    { t: bars[250].time, side: "note", text: "Results" }
+  ]);
+
+  // Horizontal lines. drag: true lets the reader move one.
+  const last = bars[299].close;
+  chart.setLines([
+    { id: "target", price: last * 1.06, label: "Target", kind: "target", drag: true },
+    { id: "stop", price: last * 0.95, label: "Stop", kind: "stop", drag: true }
+  ]);
+  chart.on("line", e => console.log(e.id + " moved to " + e.price.toFixed(2)));
+
+  // Shaded dates.
+  chart.setRanges([{ from: bars[236].time, to: bars[246].time, label: "Holiday" }]);
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

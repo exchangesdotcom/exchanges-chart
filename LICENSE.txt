@@ -1,0 +1,19 @@
+Exchanges.com free chart library: terms of use
+
+You may use this library free of charge on any website, app or other product, commercial ones included. You may
+copy its files to your own server, bundle and minify them, and ship them as part of your product. There is no fee,
+no account and no limit on traffic.
+
+The one condition: every chart shows the mark "Charts by Exchanges.com", with its link to https://exchanges.com/.
+Do not remove, hide, cover or change the mark or its link. The library's own options leave it in place, so a page that
+uses the library as it is keeps this condition by itself. A business licence can add your own name above the mark.
+
+The prices and figures on your charts are yours. The library draws them in the visitor's browser and sends them
+nowhere. You are responsible for having the right to show them.
+
+The library is provided as it is, without warranty of any kind. It is not financial advice, and it is not a broker.
+As far as the law allows, Exchanges.com is not liable for any loss that comes from using it.
+
+These terms belong to the version of the library they came with and do not change for that version.
+
+Questions and business licences: https://exchanges.com/contact

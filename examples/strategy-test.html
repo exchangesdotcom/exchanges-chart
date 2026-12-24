@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A strategy test</title>
+</head>
+<body>
+<div id="chart"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.strategy.min.js"></script>
+<script>
+  const chart = ExchangesChart.create("#chart", {
+    name: "My market",
+    data: madeUpBars(1000),
+    volume: false,
+    height: 340,                          // the test's panel opens under it
+    wheel: "ctrl"
+  });
+
+  const test = chart.strategy();
+  test.set({
+    name: "Breakout",
+    src: `top = highest(high, 20)[1]
+  bottom = lowest(low, 10)[1]
+  buy(close > top)
+  sell(close < bottom)`,
+    settings: { cap: 10000, fee: 0.1, slip: 0.05 }    // money, and costs in percent
+  });
+  test.run();
+
+  const result = test.result();
+  if (result.ok) {
+    console.log("Trades: " + result.trades.length);
+    console.log("Result: " + (result.st.ret * 100).toFixed(1) + "%");
+    console.log("Buy and hold: " + (result.st.bh * 100).toFixed(1) + "%");
+  }
+  test.open();                            // show the panel
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

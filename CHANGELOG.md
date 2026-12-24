@@ -1,0 +1,167 @@
+# Exchanges.com free chart library: changes
+
+Versions follow semantic versioning: a fix raises the third number, an addition the second, and a change that would
+break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
+changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
+
+## 1.8.1 (December 2026)
+
+- For people who speak to their computer or listen to it: the names of the buttons TP and SL on an order, and of the rows in the
+  Indicators menu, begin with or hold the letters seen on them.
+- The key 0 and "Reset the view" say the bars in view once the view is back. They said the ones before it, and a zoom key pressed at once afterwards was lost.
+- The small words "Buy" and "Sell" on the price buttons, and "Free" on the strategy test, stand out more from their background.
+
+## 1.8.0 (December 2026)
+
+- Twenty more drawing tools, 50 in all: XABCD and ABCD patterns, head and shoulders, Elliott waves (1 to 5 and A to C); Fibonacci
+  channel, circles and time extension, Gann fan and Gann box; triangle, circle, ellipse, polyline, path with arrow, curve and
+  highlighter; a price label, VWAP from a point and the volume profile of a range.
+- Drawing at ease: favourites at the top of the Draw menu, a tool that stays chosen (`drawStay`), all drawings locked at once
+  (`drawLock`), and a list of the drawings to select, hide, lock or remove each. A drawing's style can become the usual one for its
+  tool. A drawing may be `hidden`, or shown only on bars of some lengths: `show: ["hour", "day"]`.
+- Twenty more indicators, 89 in all: session volume profile, market profile, volume oscillator, balance of power, Williams
+  Alligator, Guppy multiple moving averages, envelopes, ATR bands, Chande Kroll stop, Elder impulse, least squares moving average,
+  linear regression slope, Chande momentum oscillator, KDJ, relative vigor index, relative volatility index, SMI ergodic oscillator,
+  accelerator oscillator, mass index, and the correlation with a compared market.
+- Formulas: `input(14, "Length", 1, 200)` is a number the reader changes in the indicator's settings without touching the text. From
+  code: `{ type: "formula", src, inputs: { Length: 20 } }`. `higher("day", sma(close, 20))` reads a longer interval on a chart
+  with shorter bars, always its last finished bar, so that no formula sees the future.
+- The strategy test: a button tries 49 settings at once, choosing on the first 70% of the bars and testing the best on the 30% held
+  back; a formula's `input()` numbers have boxes of their own.
+- The order ticket reads an amount typed the other way round, such as `1.234,56` on an English page, as it is meant.
+- Drawings, layouts and links kept by earlier versions open as before. A formula of your visitors that already has a name `input`
+  or `higher` of its own keeps its meaning.
+
+## 1.7.0 (December 2026)
+
+- `chart.strategy()`: the strategy test from code, with types. `chart.strategy({ src, settings }).run()` tests the rules on the
+  chart's bars and returns the trades, the figures and the money after each bar. `chart.engine.lab` works as before.
+- `chart.setChange({ pct, value, label })`, and the option `change`: the change shown beside the price, when your own figure is
+  not the last close against the one before, such as a change over 24 hours. The label says which it is.
+- The types name all the indicators, so that an editor suggests every one of them; until now they named 28.
+
+## 1.6.2 (December 2026)
+
+- `setRanges()` draws a see-through colour, such as `"#2563eb40"` or `"rgba(37, 99, 235, 0.25)"`, as it is given. Until now it
+  was made faint once more and could hardly be seen. A full colour is still made faint by the chart, and looks as before.
+- The option `height` in an element that has a fixed height of its own: the chart, its buttons and its panels now stay inside the
+  element, and no longer run over what stands below it. The same goes for `ExchangesChart.surface()`. An element without a
+  height, with a least height, or one that scrolls gives the chart the height asked for, as before.
+
+## 1.6.1 (December 2026)
+
+- A misspelled name is no longer passed over in silence. An indicator, a setting of an indicator or a chart type that the chart
+  does not know is still left out, and now the browser's console says which, once, with the name that was probably meant:
+  `there is no indicator "bollinger". Did you mean "boll"?`
+- The documentation has moved to https://chart.info/docs.
+
+## 1.6.0 (December 2026)
+
+- Long histories open at once: the prices are drawn first, and from 5,000 bars on the indicators follow in short steps between
+  frames, each as it is ready, so that the page stays free. A chart of 100,000 bars with twenty indicators shows its first
+  picture more than thirty times sooner than before; nothing in the figures or the picture has changed.
+- Adding an indicator, a live price, zooming, dragging and Renko, line break, Kagi, point and figure and range charts are
+  faster too, and a live price is drawn in the very next frame. Bars handed over as `Float64Array` columns are read once.
+- Older bars that a datafeed brings when the reader scrolls back join the chart without the rest being read again.
+- Company events: load the new file `exchanges-chart.events.min.js` after the library and give the datafeed `getEvents()`, or
+  the chart `events`. Earnings, dividends and share splits stand on the time axis, each with a card that opens by mouse,
+  touch or keyboard.
+- One enormous bar of volume no longer flattens all the others: it is drawn cut, with a mark, and a switch shows it whole.
+- A period button and Remove all are one step of undo each; volume indicators say why they are not offered where a market has
+  no volume; a finger held on the price axis stretches the scale; on a small chart menus open at their button.
+
+## 1.5.1 (December 2026)
+
+- A chart that starts with `appearance: { pair: "blue" }`, or another pair or colours, shows them from its first picture. Until
+  now they showed only where `colors` was given too. The same goes for a reader's own choice kept from an earlier visit.
+- With the 3D Compare picture open, `setCompare()` changes its ribbons at once, on a chart without a toolbar too.
+- The price ladder fills the room it has: opened in the same step as the chart is made it had only seven rows, and it kept its
+  number of rows when the chart grew or shrank.
+
+## 1.5.0 (December 2026)
+
+- Any grid of figures as a 3D chart: `ExchangesChart.surface(element, { data: { z, rows, cols } })`, with
+  `exchanges-chart.3d.min.js` loaded. It draws a shaded surface or 3D bars (`mode`) that the reader turns, tilts and
+  zooms by mouse, touch or keyboard, with a readout, a colour key, a data table and a saved picture. `base` is the figure
+  it stands on and is coloured from (`"min"` for levels such as a volatility), `format` writes the figures, and themes
+  and brand colours are those of the price chart. It draws on a plain canvas: no WebGL, so a page may hold dozens.
+- The chart's words in 30 languages, ready to hand over as `labels`: `exchanges-chart.words.de.json` and the like, one
+  small file a language.
+- The terms in writing, `LICENSE.txt`: free for any use, commercial ones included, while the mark stays.
+- On a phone the tags of orders and positions no longer cover the market's name.
+
+## 1.4.0 (December 2026)
+
+- The 3D price picture has what stands on the chart at a price: the markers and lines of `setMarkers()` and `setLines()`,
+  and with `chart.trading()` the orders, the positions with their take profits and stops, and the fills with a dotted line
+  from each entry to its exit. Orders can be placed while the chart is in 3D; their lines are dragged on the flat chart.
+- The 3D view keeps its place when trading's ticket or ladder is open beside the chart.
+- Between 560 and 720 pixels wide the 3D view's buttons show icons alone, so that they stay on one row.
+
+## 1.3.0 (December 2026)
+
+- A chart in 3D. Load the new file `exchanges-chart.3d.min.js` after the library (the whole one or the core) and every
+  chart has a 3D button, which reads 2D while the chart is turned. It shows the prices as candles the reader can turn,
+  the series of `setCompare()` side by side as change since the first bar in view, or the volume by price and date.
+  Nobody who does not load the file downloads anything more.
+- From your code: `chart.view3d("price" | "compare" | "volume")`, `chart.view3d(false)` for the flat chart and
+  `chart.view3d()` for what is shown; the event `view3d`; the option `view3d: false` for a chart without the button.
+- Its words are in `exchanges-chart.words.json` with the others and are translated the same way, through `labels`.
+
+## 1.2.0 (December 2026)
+
+- Every chart, and every picture it saves or shares, carries the mark "Charts by Exchanges.com" in its corner: a small
+  graphic in place of the text "Free chart by Exchanges.com", the same in every language, linking to
+  https://exchanges.com/ (with `rel="nofollow"`, so that the link has no bearing on your site in search engines).
+- A business licence (`licenceKey`) now adds your own name (`brand`) above the mark; it does not take the mark away.
+- The label `libCredit` is gone; a page that still passes it is unharmed.
+
+## 1.1.1 (December 2026)
+
+- With `session` set, the 1D and 5D buttons show the last one and the last five trading days instead of 24 and 120 hours.
+- Anything that starts again with the day, the week or the month (VWAP, the lines between days) goes by the chart's own
+  time zone when a reader chooses to see the times in another.
+- Charts kept in step with `sync()` stay right when one of them changes to an interval the page fetches.
+
+## 1.1.0 (December 2026)
+
+Added, with nothing taken away: code written for 1.0.0 runs unchanged.
+
+- More series on a chart: `chart.addSeries({ type, pane, scale, data, ... })` with the types line, area, histogram,
+  candles, bars, baseline, step, markers, band and custom. Each is aligned on the main bars' times and is in the
+  legend, the crosshair's readout, the data table, the saved picture and the scale. `scale: "left"` gives a pane a
+  second price scale; `scale: "none"` keeps only a series' shape.
+- More panes: `chart.addPane({ height, title })`, with `move`, `resize`, `collapse` and `remove`.
+- Your own indicators: `ExchangesChart.registerIndicator({ id, name, params, inputs, pane, compute, back })`. They are
+  in the Indicators menu and the command palette and are kept in a saved layout like the built-in ones.
+- Primitives: `chart.attach({ draw, drawOver, hitTest, onClick, onHover, autoscale, axisLabels })`, with
+  `chart.coords` (time and x, price and y, bar index) and the pixel ratio handled.
+- Events: `click` (with what was hit), `scale`, `drawing` (create, change, remove, select), `symbolInfo`, `symbolPick`.
+- The mouse wheel over the price axis zooms that pane's price scale; `chart.getPriceRange()`, `chart.setPriceRange()`.
+- The whole chart as JSON: `chart.getState()` and `chart.setState()`, and as a short text for a link:
+  `ExchangesChart.packState()` and `readState()`. `options.share` puts a Share button on the chart, `chart.picture()`
+  makes pictures in the sizes posts use.
+- Trading from the chart: `chart.trading({ broker, account, instrument })` with orders and positions as lines to drag,
+  brackets, an order ticket, a price ladder, market depth and an account panel; `ExchangesChart.tradingSimulator()` is
+  a paper broker for demonstrations and tests.
+- 41 more indicators (69 in all), any of them on the chart as often as the reader likes, each with its own settings,
+  colours and lines; anchored VWAP, volume profiles, pivot points and candlestick patterns among them.
+- Undo and the command palette from your code: `chart.undo()`, `redo()`, `history()`, `commands()`, `runCommand()`,
+  `openCommands()`, `closeCommands()` (with the types add-on on the core build).
+- Intervals made from the bars of `setData()`, trading sessions, separators between days and a countdown to the next bar.
+- A reader can move every line, drawing, pane and scale with the keyboard or with single clicks, listen to the prices
+  as notes (`chart.listen()`), and choose colours and shapes in an Appearance dialog (`chart.setAppearance()`).
+- A live price costs the same however long the history is: about 2 ms with 100,000 bars and six indicators.
+- Datafeed adapters, `ExchangesChart.feeds`: `udf(baseUrl)` for a server that speaks the public HTTP format,
+  `fromJsApi(datafeed)` for callback-style client code, `socket({ url, subscribe, parse })` with heartbeat, reconnect
+  and gap refill, and `poll(getBars)`. A datafeed may now have `ready`, `resolveSymbol`, `searchSymbols` and
+  `getMarks`: the chart takes the symbol's name, price format and intervals from it, shows its marks as markers and
+  has a symbol search in its toolbar.
+- Files: a smaller core build (`exchanges-chart.core.min.js`) with the drawing tools, chart types, indicators, formulas,
+  sharing, trading and datafeeds as add-on files; a strategy test (`exchanges-chart.strategy.min.js`) for either; `exchanges-chart-react.mjs`, `exchanges-chart-vue.mjs` and `exchanges-chart-element.mjs` (the
+  `<exchanges-chart>` element); `integrity.json`; this file.
+
+## 1.0.0 (18 December 2026)
+
+The first version: bars in every usual form, live updates and ticks, intervals, the datafeed adapter, themes and
+brand tokens, the made-up random-walk feed, UMD and ES module files and TypeScript types.

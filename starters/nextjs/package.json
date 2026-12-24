@@ -1,0 +1,6 @@
+{
+  "name": "exchanges-chart-nextjs-starter",
+  "private": true,
+  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+  "dependencies": { "exchanges-chart": "^1.7.0", "next": "^16.5.3", "react": "^19.3.1", "react-dom": "^19.3.1" }
+}

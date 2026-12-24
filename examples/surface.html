@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Any grid of numbers as a 3D surface</title>
+</head>
+<body>
+<div id="chart" style="height: 480px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.3d.min.js"></script>
+<script>
+  const expiries = ["7 days", "14 days", "30 days", "60 days", "90 days", "180 days", "1 year"];
+  const strikes = Array.from({ length: 31 }, (x, i) => 70 + i * 2);
+
+  // One row for each expiry, one number for each strike. These are made up.
+  const z = expiries.map((name, row) => strikes.map(strike => {
+    const m = (strike - 100) / 30;
+    return 18 + 26 * m * m / (1 + row * 0.6) - 6 * m;
+  }));
+
+  const surface = ExchangesChart.surface("#chart", {
+    title: "Implied volatility (made up)",
+    data: { z, rows: expiries, cols: strikes.map(s => s + "%"), rowName: "Expiry", colName: "Strike" },
+    base: "min",                       // stand on the lowest figure, not on zero
+    format: value => value.toFixed(1) + "%",
+    mode: "surface",                   // or "bars"
+    wheel: "ctrl"
+  });
+  surface.on("hover", cell => { if (cell) console.log(cell.rowLabel, cell.colLabel, cell.value); });
+</script>
+</body>
+</html>

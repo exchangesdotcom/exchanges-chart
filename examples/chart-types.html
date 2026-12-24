@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renko bricks, and any other chart type</title>
+</head>
+<body>
+<p>
+  <label for="type">Chart type</label>
+  <select id="type">
+    <option value="renko">Renko</option>
+    <option value="candles">Candles</option>
+    <option value="heikin">Heikin Ashi</option>
+    <option value="kagi">Kagi</option>
+    <option value="pnf">Point and figure</option>
+    <option value="line">Line</option>
+    <option value="area">Area</option>
+  </select>
+</p>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const chart = ExchangesChart.create("#chart", {
+    name: "My market",
+    data: madeUpBars(500),
+    type: "renko",
+    typeSettings: { renko: { mode: "atr", n: 14 } },   // a brick as high as the usual move
+    wheel: "ctrl"
+  });
+
+  document.querySelector("#type").addEventListener("change", event => {
+    chart.setOptions({ type: event.target.value });
+  });
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The chart in another language</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  // 30 languages lie beside the library: exchanges-chart.words.<language>.json
+  fetch("https://chart.info/lib/1.8.1/exchanges-chart.words.de.json")
+    .then(answer => answer.json())
+    .then(labels => {
+      ExchangesChart.create("#chart", {
+        name: "Mein Markt",
+        data: madeUpBars(300),
+        labels,                  // the chart's words
+        locale: "de-DE",         // how dates and numbers are written
+        wheel: "ctrl"
+      });
+    });
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

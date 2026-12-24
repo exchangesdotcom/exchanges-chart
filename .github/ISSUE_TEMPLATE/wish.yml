@@ -1,0 +1,14 @@
+name: Something is missing
+description: A tool, an indicator or an option you would use
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to do?
+      description: The job, more than the option. For an indicator, a link to its published formula helps.
+    validations: { required: true }
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now?

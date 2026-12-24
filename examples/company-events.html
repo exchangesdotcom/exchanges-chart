@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earnings, dividends and splits on a chart</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.events.min.js"></script>
+<script>
+  // A date so many days from today, as "2026-10-29". Your own events have dates of their own.
+  const today = Math.floor(Date.now() / 86400000) * 86400000;
+  const day = n => new Date(today + n * 86400000).toISOString().slice(0, 10);
+
+  const bars = madeUpBars(300);
+  const chart = ExchangesChart.create("#chart", {
+    name: "Acme",
+    data: bars,
+    wheel: "ctrl",
+    // Made-up events. The last report is still to come, so it has no reported figure.
+    events: {
+      currency: "USD",
+      earnings: [
+        { date: day(-160), time: "after", expected: 1.10, reported: 1.18 },
+        { date: day(-69), time: "after", expected: 1.21, reported: 1.15 },
+        { date: day(22), time: "after", expected: 1.24 }
+      ],
+      dividends: [{ date: day(-139), amount: 0.25 }, { date: day(-48), amount: 0.25 }],
+      splits: [{ date: day(-107), to: 2, from: 1 }]
+    }
+  });
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: today - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

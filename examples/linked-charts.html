@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charts that move together</title>
+</head>
+<body>
+<div id="first"></div>
+<div id="second"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const day = madeUpBars(400);
+  const first = ExchangesChart.create("#first", { name: "Atlas", data: day, height: 260, toolbar: false, wheel: "ctrl" });
+  const second = ExchangesChart.create("#second", { name: "Borealis", data: madeUpBars(400, 40), height: 260, toolbar: false, wheel: "ctrl" });
+
+  // Zoom, scroll or point at one and the other follows.
+  const unlink = ExchangesChart.sync([first, second]);
+  // unlink() lets them go their own ways again.
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

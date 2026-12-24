@@ -1,0 +1,33 @@
+name: Something does not work
+description: A fault in the chart, its types, an example or the documentation
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: code
+    attributes:
+      label: The code
+      description: As few lines as show it, with made-up prices. Everybody can read this, so leave out keys and passwords.
+      render: html
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of ExchangesChart
+      placeholder: "1.8.1"
+    validations: { required: true }
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox on Windows
+    validations: { required: true }
+  - type: input
+    id: framework
+    attributes:
+      label: Framework, if any
+      placeholder: React 19, Next.js

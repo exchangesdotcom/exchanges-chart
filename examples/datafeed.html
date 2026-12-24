@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A datafeed: history, older bars and live prices</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const DAY = 86400000;
+
+  // Stands in for your server: made-up daily bars since 2015.
+  function serverBars(from, to) {
+    const bars = [];
+    for (let t = Math.ceil(Math.max(from, Date.UTC(2015, 0, 1)) / DAY) * DAY; t <= to; t += DAY) bars.push(serverBar(t));
+    return bars;
+  }
+  function serverBar(t) {
+    const wave = d => 100 + 20 * Math.sin(d / 40) + 6 * Math.sin(d / 7) + 3 * Math.sin(d * 1.7);
+    const open = wave(t / DAY - 1), close = wave(t / DAY);
+    return { time: t, open, close, high: Math.max(open, close) + 1.5, low: Math.min(open, close) - 1.5 };
+  }
+
+  const datafeed = {
+    resolutions: ["1D", "1W", "1M"],
+
+    // Called for the first bars, and again for older ones when the reader scrolls back.
+    // An empty list means there is nothing older.
+    async getBars({ symbol, resolution, from, to }) {
+      const bars = serverBars(from, to);
+      if (resolution === "1D") return bars;
+      // Longer bars: put the days together (your server would do this).
+      const first = t => resolution === "1W" ? t - ((new Date(t).getUTCDay() + 6) % 7) * DAY
+        : Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth(), 1);
+      const out = [];
+      for (const b of bars) {
+        const time = first(b.time), last = out[out.length - 1];
+        if (last && last.time === time) {
+          last.high = Math.max(last.high, b.high);
+          last.low = Math.min(last.low, b.low);
+          last.close = b.close;
+        } else out.push({ ...b, time });
+      }
+      return out;
+    },
+
+    // Called once the history is there. Return a function that stops the stream.
+    subscribe(onBar, { symbol, resolution }) {
+      if (resolution !== "1D") return () => {};
+      const timer = setInterval(() => {
+        const bar = serverBar(Math.floor(Date.now() / DAY) * DAY);
+        bar.close += Math.random() - 0.5;
+        onBar(bar);
+      }, 500);
+      return () => clearInterval(timer);
+    }
+  };
+
+  const chart = ExchangesChart.create("#chart", { symbol: "ACME", resolution: "1D", datafeed, wheel: "ctrl" });
+  chart.on("load", e => console.log(e.count + " bars" + (e.older ? " more" : "")));
+  chart.on("error", e => console.error("The bars did not load:", e.error));
+</script>
+</body>
+</html>

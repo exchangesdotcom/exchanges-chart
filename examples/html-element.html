@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The exchanges-chart element</title>
+</head>
+<body>
+<exchanges-chart symbol="DEMO" resolution="1D" theme="light" height="420"></exchanges-chart>
+<script type="module">
+  import ExchangesChart from "https://chart.info/lib/1.8.1/exchanges-chart-element.mjs";
+
+  const element = document.querySelector("exchanges-chart");
+  element.options = { wheel: "ctrl" };
+  element.datafeed = ExchangesChart.randomWalkFeed();   // made-up prices
+
+  element.addEventListener("load", e => console.log(e.detail.count + " bars"));
+</script>
+</body>
+</html>

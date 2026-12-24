@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bars made from single trades</title>
+</head>
+<body>
+<div id="chart" style="height: 420px"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const chart = ExchangesChart.create("#chart", {
+    name: "My market", resolution: "1", countdown: true, wheel: "ctrl",
+    data: madeUpMinutes(240)
+  });
+
+  // Each trade is put into the minute it belongs to; a new minute starts a new bar.
+  let price = chart.getData().at(-1).close;
+  setInterval(() => {
+    price *= 1 + (Math.random() - 0.5) * 0.001;
+    chart.tick({ price, time: Date.now(), volume: Math.ceil(Math.random() * 50) });
+  }, 400);
+
+  // Made-up one-minute bars up to now.
+  function madeUpMinutes(count) {
+    const now = Math.floor(Date.now() / 60000) * 60000, bars = [];
+    let close = 100;
+    for (let i = count - 1; i >= 0; i--) {
+      const open = close;
+      close = open * (1 + (Math.random() - 0.5) * 0.003);
+      bars.push({
+        time: now - i * 60000, open, close,
+        high: Math.max(open, close) * 1.0005,
+        low: Math.min(open, close) * 0.9995,
+        volume: Math.round(500 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

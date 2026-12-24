@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading through your own broker</title>
+</head>
+<body>
+<div id="chart"></div>
+<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script>
+  const chart = ExchangesChart.create("#chart", { symbol: "ACME", data: madeUpBars(200), volume: false, height: 440, wheel: "ctrl" });
+  const last = Math.round(chart.getData().at(-1).close * 100) / 100;
+
+  // Your server's side, kept in the page here so that the example runs by itself.
+  let next = 1, orders = [];
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const broker = {
+    // Return the order as it now is, or throw an Error with words the customer may read.
+    async placeOrder(order) {
+      await wait(300);
+      if (order.quantity > 1000) throw new Error("At most 1,000 in one order.");
+      const placed = { ...order, id: String(next++), status: "working" };
+      orders.push(placed);
+      return placed;
+    },
+    async modifyOrder(order, changes) {
+      await wait(300);
+      const changed = { ...order, ...changes };
+      orders = orders.map(o => o.id === order.id ? changed : o);
+      return changed;
+    },
+    async cancelOrder(order) {
+      await wait(300);
+      orders = orders.filter(o => o.id !== order.id);
+      return { ...order, status: "cancelled" };
+    },
+    async closePosition(position, { quantity }) {
+      await wait(300);
+      trading.updatePosition({ ...position, quantity: position.quantity - quantity });
+    }
+  };
+
+  const trading = chart.trading({
+    broker,
+    account: { name: "Main", currency: "USD" },
+    instrument: { symbol: "ACME", tickSize: 0.01, priceFormat: 2, lotStep: 1, currency: "USD" }
+  });
+  trading
+    .setQuote({ bid: last - 0.01, ask: last + 0.01, last })       // call it for every new price
+    .setPositions([{ id: "p1", symbol: "ACME", side: "long", quantity: 100, avgPrice: Math.round(last * 97) / 100 }])
+    .setOrders([{ id: "o1", symbol: "ACME", side: "buy", type: "limit", quantity: 50, price: Math.round(last * 94) / 100 }]);
+  // A quote older than ten seconds is called old, so keep it fresh.
+  setInterval(() => trading.setQuote({ bid: last - 0.01, ask: last + 0.01, last }), 5000);
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>
