@@ -20,7 +20,7 @@ npm install exchanges-chart
 | [`LICENSE.txt`](LICENSE.txt) | The terms of use |
 
 The library's source code is not in this repository. The files you use come from [npm](https://www.npmjs.com/package/exchanges-chart) or from
-`https://chart.info/lib/1.8.1/`.
+`https://chart.info/lib/1.8.2/`.
 
 ## Open a starter in your browser
 

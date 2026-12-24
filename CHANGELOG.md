@@ -4,6 +4,16 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.8.2 (December 2026)
+
+A fix for every page with a 3D chart: please update. Pages that load `/lib/v1/` have it already.
+
+- 3D: a chart with long names for its rows, on a narrow screen or zoomed in, could stop the whole page at some angles while it was turned.
+  All versions since 1.3.0 have this fault.
+- 3D: after a touch whose end the phone never reported, the next finger zoomed the chart instead of turning it.
+- 3D: `setOptions()` no longer makes the buttons above the chart anew each time, so a button keeps the keyboard's focus.
+- 3D: a chart let go while turning stops when it is off the screen, and draws no picture twice.
+
 ## 1.8.1 (December 2026)
 
 - For people who speak to their computer or listen to it: the names of the buttons TP and SL on an order, and of the rows in the

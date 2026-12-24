@@ -7,10 +7,10 @@
 </head>
 <body>
 <div id="chart" style="height: 420px"></div>
-<script src="https://chart.info/lib/1.8.1/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.8.2/exchanges-chart.min.js"></script>
 <script>
   // 30 languages lie beside the library: exchanges-chart.words.<language>.json
-  fetch("https://chart.info/lib/1.8.1/exchanges-chart.words.de.json")
+  fetch("https://chart.info/lib/1.8.2/exchanges-chart.words.de.json")
     .then(answer => answer.json())
     .then(labels => {
       ExchangesChart.create("#chart", {
