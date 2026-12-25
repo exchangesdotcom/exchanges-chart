@@ -7,7 +7,7 @@
 </head>
 <body>
 <div id="chart" style="height: 420px"></div>
-<script src="https://chart.info/lib/1.8.2/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.10.0/exchanges-chart.min.js"></script>
 <script>
   const markets = [
     { symbol: "ACME", description: "Acme Corporation", exchange: "TEST", type: "stock" },
@@ -19,6 +19,7 @@
     symbol: "ACME",
     resolution: "1D",
     wheel: "ctrl",
+    share: { url: "page", credit: "Made-up prices" },   // the credit is written in every shared picture
     datafeed: {
       ...ExchangesChart.randomWalkFeed(),        // made-up prices for any symbol
       searchSymbols: text => markets.filter(m =>

@@ -8,11 +8,11 @@
 <body>
 <div id="first"></div>
 <div id="second"></div>
-<script src="https://chart.info/lib/1.8.2/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.10.0/exchanges-chart.min.js"></script>
 <script>
   const day = madeUpBars(400);
-  const first = ExchangesChart.create("#first", { name: "Atlas", data: day, height: 260, toolbar: false, wheel: "ctrl" });
-  const second = ExchangesChart.create("#second", { name: "Borealis", data: madeUpBars(400, 40), height: 260, toolbar: false, wheel: "ctrl" });
+  const first = ExchangesChart.create("#first", { name: "Atlas (made up)", data: day, height: 260, toolbar: false, wheel: "ctrl" });
+  const second = ExchangesChart.create("#second", { name: "Borealis (made up)", data: madeUpBars(400, 40), height: 260, toolbar: false, wheel: "ctrl" });
 
   // Zoom, scroll or point at one and the other follows.
   const unlink = ExchangesChart.sync([first, second]);

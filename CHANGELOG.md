@@ -4,6 +4,34 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.10.0 (December 2026)
+
+- **Every chart now has a Share button**, also on a page that changes nothing: readers save or copy a picture, or send a plain link to the
+  page the chart stands on. `share: false` takes it away. In a frame, and on a page that is not on the web, there are pictures alone. It needs the whole library, or the
+  core with `exchanges-chart.share`; the core alone has no button.
+- The plain link is the page's address without the part after `#` and without what only says where a visitor came from (`utm_source`
+  and the like). It carries no drawings or settings, and the window says so. For links that do, give `share: { url }` as before; `url: "page"` is
+  the plain link with a `title` or `credit` of your own. `share: true` and `share: {}` stay pictures alone.
+- **3D charts have it too**: `ExchangesChart.surface()` takes the same `share`, and its handle `share()`; the picture is the one shown. The 3D file needs the share part for it.
+- The button is in sight at every width, never in the "…" menu, with its word where there is room. In a narrower toolbar Undo and Redo
+  go into that menu a little earlier than they did.
+- The window has WhatsApp, email, X, LinkedIn, Facebook, Telegram, Teams and Reddit, each with its mark; they are ordinary links, and nothing of theirs is
+  loaded. On a phone or tablet the device's own apps come first; where the browser refuses them, the button is left out or the window says so.
+- The words of a post are your chart's name, else your page's title. They no longer say "on Exchanges.com" on your site.
+- Shared pictures have your own series, panes and primitives (`addSeries()`, `addPane()`, `attach()`), which were missing. Orders and positions
+  of the trading add-on stay out of them, as alerts do.
+
+## 1.9.0 (December 2026)
+
+- Replay keeps the future to itself: drawings, markers, orders and alerts of later days stay out of sight until the replay reaches
+  them. A line given to `setLines()` may carry `t`, the time it holds from. A replay goes on at the same moment when the
+  reader changes to an interval the page fetches; before, it ended.
+- A drawing's label is written only while the drawing is in view. Labels of drawings further off gathered at the chart's edge.
+- By touch, a drag that starts on a drawing scrolls the chart; a tap selects the drawing, and then it moves. A locked drawing
+  never stands in the way.
+- Ctrl or Cmd with C and V copy a selected drawing and paste it, on another chart of the page too.
+- Escape closes every menu and window of the chart wherever the focus is in it, and the focus goes back to what opened it.
+
 ## 1.8.2 (December 2026)
 
 A fix for every page with a 3D chart: please update. Pages that load `/lib/v1/` have it already.

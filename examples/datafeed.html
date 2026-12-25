@@ -7,7 +7,7 @@
 </head>
 <body>
 <div id="chart" style="height: 420px"></div>
-<script src="https://chart.info/lib/1.8.2/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.10.0/exchanges-chart.min.js"></script>
 <script>
   const DAY = 86400000;
 
@@ -58,7 +58,7 @@
     }
   };
 
-  const chart = ExchangesChart.create("#chart", { symbol: "ACME", resolution: "1D", datafeed, wheel: "ctrl" });
+  const chart = ExchangesChart.create("#chart", { symbol: "ACME", name: "Acme (made up)", resolution: "1D", datafeed, wheel: "ctrl" });
   chart.on("load", e => console.log(e.count + " bars" + (e.older ? " more" : "")));
   chart.on("error", e => console.error("The bars did not load:", e.error));
 </script>

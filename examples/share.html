@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share a chart with its drawings</title>
+</head>
+<body>
+<div id="chart" style="height: 480px"></div>
+<script src="https://chart.info/lib/1.10.0/exchanges-chart.min.js"></script>
+<script>
+  const bars = madeUpBars(300);
+  const chart = ExchangesChart.create("#chart", {
+    name: "My market", data: bars, wheel: "ctrl",
+    share: {
+      // The whole chart as the reader left it, packed into the part of the address after "#".
+      url: state => location.origin + location.pathname + "#" + ExchangesChart.packState(state),
+      credit: "Made-up prices"            // written in every picture: name your prices' source here
+    }
+  });
+
+  // When the page opens with such a link, put that chart back. Otherwise start with one line, to have something to share.
+  const read = location.hash.length > 1 ? ExchangesChart.readState(location.hash.slice(1)) : {};
+  if (read.charts) chart.setState(read.charts[0]);
+  else chart.setDrawings([{ type: "trend", points: [
+    { t: bars[215].time, price: bars[215].low }, { t: bars[270].time, price: bars[270].low }
+  ] }]);
+
+  // Made-up daily prices, the same every time, so that a drawing finds its bars again. Put your own bars in their place.
+  function madeUpBars(count, start = 100) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 9) * 0.006 + Math.sin(i * i) * 0.015));
+      bars.push({
+        time: Date.UTC(2026, 0, 1) - (count - i) * 86400000,   // Unix milliseconds
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1.5 + Math.sin(i * 7) / 2))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

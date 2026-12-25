@@ -9,18 +9,20 @@ trading from the chart, strategy tests, and 3D charts without WebGL. No dependen
 npm install exchanges-chart
 ```
 
+The toolbar of every chart has a Share button: readers save or copy a picture, or send a link to your page. `share: false` takes it away. [How it works](https://chart.info/docs/save-and-share)
+
 ## What is here
 
 | | |
 |---|---|
 | [`starters/`](starters) | A small project each for React, Vue, Svelte, Next.js and Angular |
-| [`examples/`](examples) | 30 complete pages, each a single file that you can open in a browser |
+| [`examples/`](examples) | 31 complete pages, each a single file that you can open in a browser |
 | [`types/`](types) | The library's TypeScript types |
 | [`CHANGELOG.md`](CHANGELOG.md) | What each version brought |
 | [`LICENSE.txt`](LICENSE.txt) | The terms of use |
 
 The library's source code is not in this repository. The files you use come from [npm](https://www.npmjs.com/package/exchanges-chart) or from
-`https://chart.info/lib/1.8.2/`.
+`https://chart.info/lib/1.10.0/`.
 
 ## Open a starter in your browser
 

@@ -1,4 +1,4 @@
-// Types of exchanges-chart 1.8.2. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.10.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
@@ -522,7 +522,12 @@ declare namespace ExchangesChart {
     replay?: boolean;
     /** The Alert button: clicking the chart at a price sends the "alert" event. */
     alerts?: boolean;
-    /** The Share button and window: true for pictures alone, or { url, title, credit } for a link too. */
+    /**
+     * The Share button and window (with the whole library, or the core and exchanges-chart.share). Left out: the button, with
+     * pictures and a plain link to the page the chart stands on (its address without the part after "#" and without what only
+     * says where a visitor came from, as utm_source; pictures alone in a frame). false: no button. true: pictures alone.
+     * { url, title, credit }: your own link; without url, pictures alone.
+     */
     share?: boolean | ShareOptions;
     /** Empty bars kept on the right (4). */
     rightOffset?: number;
@@ -578,7 +583,9 @@ declare namespace ExchangesChart {
     zone?: "utc" | "own" | "exchange" | 0;
   }
   interface Marker { t: Time; side?: "buy" | "sell" | "note"; price?: number; text?: string; id?: string }
-  interface PriceLine { price: number; label?: string; kind?: "stop" | "target" | "entry" | "alert" | "plain"; dash?: number[]; color?: string; id?: string; drag?: boolean }
+  interface PriceLine { price: number; label?: string; kind?: "stop" | "target" | "entry" | "alert" | "plain"; dash?: number[]; color?: string; id?: string; drag?: boolean;
+    /** The time (ms) from which the line holds: a replay of an earlier day does not show it yet. */
+    t?: number }
   /** A full colour is made faint by the chart; one that is see-through already ("#2563eb40", "rgba(...)") is drawn as it is. */
   interface Range { from: number; to: number; label?: string; color?: string }
   /** The picture a chart shows in 3D; "" while it is flat. */
@@ -854,9 +861,9 @@ declare namespace ExchangesChart {
     setState(state: State | string): boolean;
     /** A picture laid out for a post, with the name, the days shown and the credit: "wide" 1200 x 630, "square" 1080 x 1080, or the size on screen. */
     picture(options?: { size?: "shown" | "wide" | "square"; theme?: "light" | "dark"; drawings?: boolean }): string;
-    /** The link options.share.url makes of the chart as it is ("" without one). */
+    /** The link the Share window gives for the chart as it is: options.share.url's, or the page's address ("" without one). */
     shareLink(options?: { drawings?: boolean }): string;
-    /** Opens the Share window (needs options.share). */
+    /** Opens the Share window, also with toolbar: false; nothing with share: false. */
     share(): Chart;
     resize(): Chart;
     /** Draws now what is waiting for the next frame. */
@@ -909,11 +916,11 @@ declare namespace ExchangesChart {
     extra?: Record<string, unknown>;
   }
 
-  /** The Share button and window: true for pictures alone. */
+  /** The Share button's link and words (see ChartOptions.share). */
   interface ShareOptions {
-    /** Makes the link for a state: your page's address with ExchangesChart.packState(state) after "#". */
-    url?(state: State): string;
-    /** The words of a post. */
+    /** Makes the link for a state: your page's address with ExchangesChart.packState(state) after "#". "page": the plain link to the page, as when share is left out. */
+    url?: "page" | ((state: State) => string);
+    /** The words of a post: the chart's name, else the page's title, when left out. */
     title?: string | (() => string);
     /** The credit of your prices' source, written in every picture. */
     credit?: string | string[] | (() => string | string[]);
@@ -972,6 +979,8 @@ declare namespace ExchangesChart {
     mesh?: boolean | "auto";
     /** A line under the chart naming your data's source. */
     source?: { text: string; href?: string };
+    /** The Share button and window, as ChartOptions.share, with the picture as shown (needs the whole library, or exchanges-chart.share). */
+    share?: boolean | ShareOptions;
     locale?: string;
     /** The chart's words in your language, as for create(): those of the 3D chart begin e3_. */
     labels?: Record<string, string>;
@@ -991,6 +1000,8 @@ declare namespace ExchangesChart {
     /** "hover": the cell under the pointer or the arrow keys, null when it leaves. "options": the reader switched the style or the slow turn. Returns a function that stops listening. */
     on(event: "hover", fn: (cell: SurfaceCell | null) => void): () => void;
     on(event: "options", fn: (change: { mode?: "surface" | "bars"; autoRotate?: boolean }) => void): () => void;
+    /** Opens the Share window; nothing with share: false. */
+    share(): Surface;
     /** The picture as a PNG data: address, with the mark "Charts by Exchanges.com". */
     toPNG(): string;
     resize(): Surface;

@@ -8,10 +8,10 @@
 <body>
 <exchanges-chart symbol="DEMO" resolution="1D" theme="light" height="420"></exchanges-chart>
 <script type="module">
-  import ExchangesChart from "https://chart.info/lib/1.8.2/exchanges-chart-element.mjs";
+  import ExchangesChart from "https://chart.info/lib/1.10.0/exchanges-chart-element.mjs";
 
   const element = document.querySelector("exchanges-chart");
-  element.options = { wheel: "ctrl" };
+  element.options = { wheel: "ctrl", share: { url: "page", credit: "Made-up prices" } };
   element.datafeed = ExchangesChart.randomWalkFeed();   // made-up prices
 
   element.addEventListener("load", e => console.log(e.detail.count + " bars"));

@@ -7,7 +7,7 @@
 </head>
 <body>
 <div id="chart"></div>
-<script src="https://chart.info/lib/1.8.2/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.10.0/exchanges-chart.min.js"></script>
 <script>
   // A practice broker with made-up prices and money. Put your own functions in its place.
   const sim = ExchangesChart.tradingSimulator({
@@ -18,7 +18,7 @@
   });
 
   const chart = ExchangesChart.create("#chart", {
-    symbol: "SIM", resolution: "5", data: sim.history(), wheel: "ctrl",
+    symbol: "SIM", name: "Simulated market", resolution: "5", data: sim.history(), wheel: "ctrl",
     height: 440            // the chart's own height; the account panel stands under it
   });
   const trading = chart.trading({

@@ -7,8 +7,8 @@
 </head>
 <body>
 <div id="chart" style="height: 420px"></div>
-<script src="https://chart.info/lib/1.8.2/exchanges-chart.min.js"></script>
-<script src="https://chart.info/lib/1.8.2/exchanges-chart.events.min.js"></script>
+<script src="https://chart.info/lib/1.10.0/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.10.0/exchanges-chart.events.min.js"></script>
 <script>
   // A date so many days from today, as "2026-10-29". Your own events have dates of their own.
   const today = Math.floor(Date.now() / 86400000) * 86400000;
@@ -16,7 +16,7 @@
 
   const bars = madeUpBars(300);
   const chart = ExchangesChart.create("#chart", {
-    name: "Acme",
+    name: "Acme (made up)",
     data: bars,
     wheel: "ctrl",
     // Made-up events. The last report is still to come, so it has no reported figure.
