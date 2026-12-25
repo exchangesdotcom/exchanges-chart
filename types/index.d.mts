@@ -1,4 +1,4 @@
-// Types of exchanges-chart 1.10.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.10.1. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**

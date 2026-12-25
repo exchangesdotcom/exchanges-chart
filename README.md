@@ -22,7 +22,7 @@ The toolbar of every chart has a Share button: readers save or copy a picture, o
 | [`LICENSE.txt`](LICENSE.txt) | The terms of use |
 
 The library's source code is not in this repository. The files you use come from [npm](https://www.npmjs.com/package/exchanges-chart) or from
-`https://chart.info/lib/1.10.0/`.
+`https://chart.info/lib/1.10.1/`.
 
 ## Open a starter in your browser
 

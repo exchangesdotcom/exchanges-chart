@@ -4,6 +4,18 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.10.1 (December 2026)
+
+Fixes for the Share button of 1.10.0. Pages that load `/lib/v1/` have them already.
+
+- 3D: a picture shared or saved from a narrow chart, as on a phone, has its whole title, in as many lines as it needs; the figures under the
+  colour key no longer lie over one another, and the mark no longer meets the numbers of the axes.
+- In a low chart or frame, what the Share window says ("The picture was saved.") no longer covers the button that was pressed.
+- A page's own styles reach less far into the chart: `* { min-width: 0 }` pushed the Share button off a phone's row, and rules such as
+  `.dark a { color: #fff }` hid the names in the Share window and the link of the source.
+- In a frame whose page does not allow downloads (`sandbox` without `allow-downloads`), and in one where the chart cannot know, the window no longer says
+  that the picture was saved, but that the browser was asked to save it.
+
 ## 1.10.0 (December 2026)
 
 - **Every chart now has a Share button**, also on a page that changes nothing: readers save or copy a picture, or send a plain link to the

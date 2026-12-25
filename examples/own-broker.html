@@ -7,7 +7,7 @@
 </head>
 <body>
 <div id="chart"></div>
-<script src="https://chart.info/lib/1.10.0/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.10.1/exchanges-chart.min.js"></script>
 <script>
   const chart = ExchangesChart.create("#chart", { symbol: "ACME", name: "Acme (made up)", data: madeUpBars(200), volume: false, height: 440, wheel: "ctrl" });
   const last = Math.round(chart.getData().at(-1).close * 100) / 100;
