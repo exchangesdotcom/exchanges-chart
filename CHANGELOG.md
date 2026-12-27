@@ -4,6 +4,11 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.11.1 (December 2026)
+
+- Vortex and Mass index need each bar's high and low. On prices that have closes alone they drew a flat line at 1 and at 25; now the menu greys them there and
+  says why, and a chart that was given one leaves it out.
+
 ## 1.11.0 (December 2026)
 
 - **Sixty more indicators, 149 in all.**
