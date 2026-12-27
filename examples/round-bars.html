@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round bars, and a colour for each row</title>
+</head>
+<body>
+<div id="chart" style="height: 480px"></div>
+<script src="https://chart.info/lib/1.12.0/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.12.0/exchanges-chart.3d.min.js"></script>
+<script>
+  // Millimetres of rain a day at two places. These are made up.
+  const hill  = [0, 0, 12, 26.5, 8, 0, 0, 3.5, 17, 31, 9.5, 0, 0, 0, 5, 22, 14, 0, 0, 7.5, 28, 35, 11, 2, 0, 0, 0, 19, 6, 0];
+  const coast = [0, 0, 6.5, 19, 11, 1.5, 0, 0, 14.5, 23, 4, 0, 0, 0, 9, 16, 7.5, 0, 0, 2, 20, 27.5, 15, 0, 0, 0, 0, 12, 8.5, 0];
+
+  ExchangesChart.surface("#chart", {
+    title: "Rain a day, mm (made up)",
+    data: { z: [hill, coast], rows: ["Hill", "Coast"], cols: hill.map((x, i) => (i + 1) + " June"), rowName: "Place", colName: "Day" },
+    mode: "bars",
+    tone: "accent",                        // amounts: neither up nor down
+    barShape: "tube",                      // or "box", the usual shape
+    rowColors: ["#e2620f", "#1f6fd6"],     // the hill, then the coast
+    shades: "strong",                      // from pale to dark, to tell the amounts apart
+    view: { yaw: 0.55, pitch: 0.8 },
+    wheel: "ctrl"
+  });
+</script>
+</body>
+</html>

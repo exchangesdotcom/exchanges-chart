@@ -4,6 +4,18 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.12.0 (December 2026)
+
+- **3D bars can be round, and each row can have a colour of its own.** Three new options of `ExchangesChart.surface()`; a chart that sets none of them
+  is drawn as before.
+  - `barShape: "tube"` draws round bars. Where there are many columns and few rows, boxes stand as walls that hide what is behind them, and tubes do not.
+  - `rowColors: ["#e2620f", "#1f6fd6"]` gives each row its colour, or a list of colours from the smallest figure to the largest; `null` leaves a row
+    as it was. The colour key then has a scale for each row, on the page and in a saved or shared picture (up to 8 rows).
+  - `shades: "strong"` runs each colour from pale to dark, on a dark background from deep to light, so that figures are easier to tell apart by colour.
+    It works on the surface too.
+- 3D: figures in one colour (`tone: "accent"`) that are all nought, such as a month without rain, stand on an axis from 0, no longer in the middle of one
+  from below nought.
+
 ## 1.11.1 (December 2026)
 
 - Vortex and Mass index need each bar's high and low. On prices that have closes alone they drew a flat line at 1 and at 25; now the menu greys them there and

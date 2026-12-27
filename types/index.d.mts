@@ -1,4 +1,4 @@
-// Types of exchanges-chart 1.11.1. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.12.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
@@ -983,6 +983,15 @@ declare namespace ExchangesChart {
     wheel?: "zoom" | "ctrl" | "off";
     /** Lines along the surface's cells ("auto"). */
     mesh?: boolean | "auto";
+    /** The shape of a bar: "box" (the default), or "tube" for round bars. */
+    barShape?: "box" | "tube";
+    /**
+     * A colour for each row of bars, row 0 first: one colour, which the chart shades by the figure, or a list of colours from the smallest
+     * figure to the largest; null for a row in the usual colours. The colour key then has a scale for each row (up to 8 rows). Bars only.
+     */
+    rowColors?: Array<string | string[] | null> | null;
+    /** How far a colour runs with the figures: "soft" (the default), or "strong", from pale to dark, so that figures are easier to tell apart. */
+    shades?: "soft" | "strong";
     /** A line under the chart naming your data's source. */
     source?: { text: string; href?: string };
     /** The Share button and window, as ChartOptions.share, with the picture as shown (needs the whole library, or exchanges-chart.share). */
