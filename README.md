@@ -1,6 +1,6 @@
 # ExchangesChart
 
-Interactive price charts for any website: candles and 15 other chart types, 89 indicators, drawing tools, live prices,
+Interactive price charts for any website: candles and 15 other chart types, 149 indicators, drawing tools, live prices,
 trading from the chart, strategy tests, and 3D charts without WebGL. No dependencies, no key, no account.
 
 [chart.info](https://chart.info) · [Documentation](https://chart.info/docs) · [Examples](https://chart.info/examples) · [Changelog](https://chart.info/changelog) · [npm](https://www.npmjs.com/package/exchanges-chart)
@@ -22,7 +22,7 @@ The toolbar of every chart has a Share button: readers save or copy a picture, o
 | [`LICENSE.txt`](LICENSE.txt) | The terms of use |
 
 The library's source code is not in this repository. The files you use come from [npm](https://www.npmjs.com/package/exchanges-chart) or from
-`https://chart.info/lib/1.10.1/`.
+`https://chart.info/lib/1.11.0/`.
 
 ## Open a starter in your browser
 

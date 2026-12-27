@@ -4,6 +4,25 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.11.0 (December 2026)
+
+- **Sixty more indicators, 149 in all.**
+  - Averages: two and three moving averages, the cross of two with its marks, a channel of the highs' and the lows' average, the average of a
+    longer interval (its last finished bar, so the line never changes afterwards), Hamming, time series forecast; average, median, typical price and weighted close.
+  - Trend and stops: ATR trailing stop, Wilder's volatility stop, DeMark's projected range, chop zone, vertical horizontal filter, random walk index,
+    R-squared, trend strength index, accumulative swing index, standard error and its bands.
+  - Momentum: RSI with its divergences drawn, absolute price oscillator, relative and stochastic momentum index, Schaff trend cycle, Chande forecast oscillator, rank
+    correlation index, smoothed rate of change, Sonar, disparity index, pretty good oscillator, Qstick, z-score, two psychological lines, AB ratio, advance/decline of the bars, binary wave.
+  - Volatility: true range, average day range, Chaikin, Garman-Klass and zero-trend volatility, ulcer index.
+  - Volume: volume delta (estimated from the bars), net volume, volume by more or less than the bar before, its rate of change, volume ratio, negative and positive volume index,
+    Williams accumulation/distribution, trade value.
+  - Price patterns: fair value gaps and order blocks, as boxes that end where the price filled or broke them.
+  - Two markets, with one of the Compare menu: spread or ratio, correlation of the logarithms, beta.
+- The search box of the Indicators menu finds an indicator by the other names it goes by: "golden cross", "price channel", "cumulative volume delta".
+- An indicator of your own (`registerIndicator`) keeps its name when the library has one of that name: yours is used. Only the first ones, such as
+  `sma` and `rsi`, are refused as before. So a new indicator of ours, `spread` or `beta` for one, breaks no page that had the name first.
+- A finger held on the chart shows the crosshair every time in Firefox: about one hold in fifteen was missed there.
+
 ## 1.10.1 (December 2026)
 
 Fixes for the Share button of 1.10.0. Pages that load `/lib/v1/` have them already.

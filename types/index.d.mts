@@ -1,4 +1,4 @@
-// Types of exchanges-chart 1.10.1. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.11.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
@@ -384,7 +384,7 @@ declare namespace ExchangesChart {
     zero?: boolean;
   };
   interface IndicatorDefinition {
-    /** Letters and digits: its type in options.indicators and in a saved layout. */
+    /** Letters and digits: its type in options.indicators and in a saved layout. A name the library gives an indicator in a later version stays yours. */
     id: string;
     name?: string;
     /** Its name in the legend. */
@@ -437,7 +437,13 @@ declare namespace ExchangesChart {
     "ppo" | "tsi" | "uo" | "crsi" | "fisher" | "coppock" | "kst" | "elder" |
     "vwap" | "avwap" | "vpvr" | "vpfr" | "relvol" | "ad" | "chaikin" | "klinger" | "pvt" | "force" | "eom" | "patterns" |
     "svp" | "tpo" | "volosc" | "bop" | "alligator" | "guppy" | "envelope" | "atrband" | "cksp" | "impulse" | "lsma" | "lrslope" |
-    "cmo" | "kdj" | "rvgi" | "rvi" | "smii" | "ac" | "corr" | "massi";
+    "cmo" | "kdj" | "rvgi" | "rvi" | "smii" | "ac" | "corr" | "massi" |
+    "mapair" | "matrio" | "macross" | "machan" | "mtfma" | "avgprice" | "medprice" | "typprice" | "wclose" | "adr" |
+    "vstop" | "chopzone" | "demark" | "fvg" | "oblocks" | "rsidiv" | "binwave" | "advdecl" | "voldelta" | "netvol" |
+    "volchg" | "spread" | "corrlog" | "beta" | "hamma" | "tsf" | "seb" | "stderr" | "chvol" | "gkvol" | "zvol" | "ulcer" |
+    "truerange" | "atrstop" | "vhf" | "rwi" | "rsq" | "trendstr" | "asi" | "stc" | "rmi" | "smi" | "dispar" | "cfo" |
+    "rci" | "qstick" | "pgo" | "apo" | "sroc" | "sonar" | "zscore" | "psy" | "npsy" | "abratio" | "vroc" | "wad" | "nvi" |
+    "pvi" | "volratio" | "turnover";
   /** An indicator: its type, or the type with its settings (n: length; k, mult, fast, slow, sig and the rest as the menu shows). */
   /** A formula: src is its text; inputs sets its input() numbers by their names, as { Length: 20 }. */
   interface FormulaIndicator { type: "formula"; id?: string; name?: string; src: string; inputs?: Record<string, number>; pane?: boolean }
