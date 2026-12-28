@@ -1,0 +1,85 @@
+/* The free chart library's own parts (src/chart-lib.js), after public/chart.css in /lib/v1/exchanges-chart.css and in
+   the stylesheet the library puts in a page. Colours only from the engine's --ec-* properties, as chart.css. */
+
+/* The interval menu, first in the toolbar. */
+.ecl-res-g{flex:none}
+.ecl-res{
+  -webkit-appearance:none;appearance:none;
+  height:28px;max-width:11em;margin:0;padding:0 24px 0 9px;
+  font:600 12.5px/1 var(--ec-font);color:var(--ec-ink);
+  background-color:transparent;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ec-muted) 50%),linear-gradient(135deg,var(--ec-muted) 50%,transparent 50%);
+  background-position:calc(100% - 13px) 12px,calc(100% - 9px) 12px;background-size:4px 4px,4px 4px;background-repeat:no-repeat;
+  border:1px solid var(--ec-line);border-radius:6px;cursor:pointer;
+}
+.ecl-res:hover{background-color:var(--ec-hover)}
+.ecl-res:focus-visible{outline:2px solid var(--ec-accent);outline-offset:1px}
+.ecl-res option{color:var(--ec-ink);background:var(--ec-bg)}
+@media (pointer:coarse){.ecl-res{height:44px}}
+
+/* Loading and the error, over the plot (not the time axis). */
+.ecl-status{
+  position:absolute;inset:0 0 28px 0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:16px;font-size:14px;font-weight:500;color:var(--ec-muted);text-align:center;background:var(--ec-bg);
+}
+.ecl-status[hidden]{display:none}
+.ecl-busy .ecl-status::before{
+  content:"";width:22px;height:22px;border-radius:50%;
+  border:2px solid var(--ec-line);border-top-color:var(--ec-accent);animation:ecl-spin .8s linear infinite;
+}
+@keyframes ecl-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ecl-busy .ecl-status::before{animation:none;border-top-color:var(--ec-muted)}}
+.ecl-retry{
+  min-height:32px;padding:0 14px;font:600 13px/1 var(--ec-font);color:var(--ec-accent);
+  background:transparent;border:1px solid currentColor;border-radius:6px;cursor:pointer;
+}
+.ecl-retry:hover{background:var(--ec-press)}
+.ecl-retry:focus-visible{outline:2px solid var(--ec-accent);outline-offset:2px}
+.ecl-retry[hidden]{display:none}
+@media (pointer:coarse){.ecl-retry{min-height:44px}}
+
+/* Older bars on their way: a small note at the left edge of the plot. */
+.ecl-more{
+  position:absolute;left:8px;top:8px;z-index:6;padding:3px 8px;font-size:11.5px;font-weight:600;
+  color:var(--ec-muted);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:999px;pointer-events:none;
+}
+.ecl-more[hidden]{display:none}
+
+/* The mark stays shown on another site's page whatever its own styles say. */
+.ecl .ec-credit{display:flex!important;visibility:visible!important;opacity:1!important;position:absolute!important;z-index:8!important}
+.ecl .ec-credit svg{display:block!important;visibility:visible!important;opacity:1!important}
+
+/* The names in the Share window and the source's link, on a page that colours its own links ("#page a", ".dark a"). */
+.ec-shr-box a.ec-shr-post{color:var(--ec-ink)!important;text-decoration:none!important}
+.ec-source a,.e3-source a{color:inherit!important}
+.ec-source a:hover{color:var(--ec-ink)!important}
+.e3-source a:hover{color:var(--e3-ink)!important}
+
+/* The symbol search (src/chart-ext.js): a box of the toolbar's menu kind, with the search field and its results. */
+.ecp-search{display:grid;gap:6px;width:min(320px,calc(100vw - 24px));padding:8px}
+.ecp-search-in{
+  box-sizing:border-box;width:100%;height:34px;margin:0;padding:0 10px;
+  font:500 14px/1 var(--ec-font);color:var(--ec-ink);background:var(--ec-bg);
+  border:1px solid var(--ec-line);border-radius:6px;
+}
+.ecp-search-in::placeholder{color:var(--ec-muted);opacity:1}
+.ecp-search-in:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0;border-color:transparent}
+.ecp-search-list{display:grid;gap:1px;max-height:264px;overflow:auto;overscroll-behavior:contain}
+.ecp-search-list:empty{display:none}
+.ecp-opt{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:32px;padding:6px 8px;box-sizing:border-box;
+  font:500 13px/1.3 var(--ec-font);color:var(--ec-ink);border-radius:5px;cursor:pointer;
+}
+.ecp-opt:hover{background:var(--ec-hover)}
+.ecp-opt.ecp-on{background:var(--ec-hover);box-shadow:inset 0 0 0 2px var(--ec-accent)}
+.ecp-opt-s{font-weight:700;white-space:nowrap}
+.ecp-opt-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ec-muted)}
+.ecp-opt-x{font-size:11.5px;color:var(--ec-muted);white-space:nowrap}
+.ecp-search-st{margin:0;padding:4px 8px;font:500 13px/1.4 var(--ec-font);color:var(--ec-muted)}
+.ecp-search-st[hidden]{display:none}
+.ec-sheet.ecp-search{width:auto}
+.ec-sheet .ecp-search-in{height:44px;font-size:16px}
+.ec-sheet .ecp-opt{min-height:44px;font-size:15px}
+@media (pointer:coarse){.ecp-search-in{height:44px;font-size:16px}.ecp-opt{min-height:44px}}
+/* A marker's text, shown beside it. */
+.ecp-tip{max-width:260px;white-space:normal;overflow-wrap:anywhere;pointer-events:none}

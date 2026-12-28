@@ -1,7 +1,7 @@
 # ExchangesChart
 
 Interactive price charts for any website: candles and 15 other chart types, 149 indicators, drawing tools, live prices,
-trading from the chart, strategy tests, and 3D charts without WebGL. No dependencies, no key, no account.
+trading from the chart, strategy tests, and 3D charts without WebGL. No dependencies, no key, no account. Open source, under the Apache License 2.0.
 
 [chart.info](https://chart.info) · [Documentation](https://chart.info/docs) · [Examples](https://chart.info/examples) · [Changelog](https://chart.info/changelog) · [npm](https://www.npmjs.com/package/exchanges-chart)
 
@@ -15,14 +15,15 @@ The toolbar of every chart has a Share button: readers save or copy a picture, o
 
 | | |
 |---|---|
+| [`src/`](src) | The library's source: every file that version 1.13.0 is made from |
 | [`starters/`](starters) | A small project each for React, Vue, Svelte, Next.js and Angular |
 | [`examples/`](examples) | 36 complete pages, each a single file that you can open in a browser |
 | [`types/`](types) | The library's TypeScript types |
 | [`CHANGELOG.md`](CHANGELOG.md) | What each version brought |
-| [`LICENSE.txt`](LICENSE.txt) | The terms of use |
+| [`LICENSE.txt`](LICENSE.txt), [`NOTICE.txt`](NOTICE.txt) | The Apache License 2.0, and the notice of whose work the library is |
 
-The library's source code is not in this repository. The files you use come from [npm](https://www.npmjs.com/package/exchanges-chart) or from
-`https://chart.info/lib/1.12.4/`.
+The files a page loads come from [npm](https://www.npmjs.com/package/exchanges-chart) or from `https://chart.info/lib/1.13.0/`. They are made
+from the files in [`src/`](src); [`src/README.md`](src/README.md) says which file is what and how they are joined.
 
 ## Open a starter in your browser
 
@@ -48,5 +49,10 @@ better way.
 
 ## Licence
 
-Free for any use, commercial ones included, with one condition: the mark "Charts by Exchanges.com" and its link stay on every chart. The full text
-is in [`LICENSE.txt`](LICENSE.txt).
+Open source under the [Apache License 2.0](LICENSE.txt): free for any use, commercial ones included, and yours to change.
+
+Every chart carries the mark "Charts by Exchanges.com", with its link. It is the library's credit, and [`NOTICE.txt`](NOTICE.txt) asks you to keep
+it; the library leaves it in place by itself. The names ExchangesChart and Exchanges.com stay ours: a changed version that you hand on needs a
+name of its own. The same [in plain words](https://chart.info/licence).
+
+Versions before 1.13.0 keep the terms they came with.

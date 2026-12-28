@@ -1,0 +1,223 @@
+/* The 3D chart's styles (src/chart-3d.js, built as public/chart3d.js). Every class starts e3-.
+   Colours come only from custom properties. The site's own (--bg, --ink, --muted, --line, --rise/--up, --fall/--down,
+   --blue, --font-num) are read through the --e3-* ones below, so a page without them still gets a sound light chart,
+   and a site that embeds the chart can set --e3-* on .e3 directly. The canvas reads the same --e3-* values (the
+   chart's readPalette), so the page parts and the drawing always agree. .e3-light and .e3-dark are the chart's own
+   palettes (the 2D chart's, public/chart.css), for theme "light", "dark" and "auto". */
+
+.e3{
+  --e3-bg:var(--bg,var(--panel,#ffffff));
+  --e3-ink:var(--ink,#131722);
+  --e3-muted:var(--muted,#5b6475);
+  --e3-line:var(--line,#e3e7ee);
+  --e3-rise:var(--rise,var(--up,#08875d));
+  --e3-fall:var(--fall,var(--down,#d1293d));
+  --e3-accent:var(--blue,#1768d1);
+  --e3-font:var(--font-num,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
+  --e3-hover:color-mix(in srgb,var(--e3-ink) 7%,transparent);
+  --e3-press:color-mix(in srgb,var(--e3-accent) 14%,transparent);
+  --e3-shadow:0 8px 28px rgba(10,20,40,.16),0 1px 3px rgba(10,20,40,.08);
+  --e3-radius:8px;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  color:var(--e3-ink);
+  background:var(--e3-bg);
+  font-family:var(--e3-font);
+  font-size:13px;
+  line-height:1.35;
+  font-variant-numeric:tabular-nums;
+  -webkit-tap-highlight-color:transparent;
+}
+.e3-light{
+  --e3-bg:#ffffff;--e3-ink:#131722;--e3-muted:#5b6475;--e3-line:#e3e7ee;
+  --e3-rise:#08875d;--e3-fall:#d1293d;--e3-accent:#1768d1;
+}
+.e3-dark{
+  --e3-bg:#0f141c;--e3-ink:#e6ebf2;--e3-muted:#98a2b3;--e3-line:#222a36;
+  --e3-rise:#2fcf8f;--e3-fall:#ff5d6c;--e3-accent:#4a90f5;
+  --e3-shadow:0 10px 30px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+.e3 *,.e3 *::before,.e3 *::after{box-sizing:border-box}
+
+/* ---- title and buttons ---- */
+.e3-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:0 0 8px;min-height:36px}
+.e3-title{flex:1 1 220px;min-width:0;font-size:14px;font-weight:650;line-height:1.3;color:var(--e3-ink)}
+.e3-title[hidden]{display:none}
+.e3-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin-inline-start:auto}
+.e3-tools[hidden]{display:none}
+.e3-seg{display:inline-flex;padding:2px;gap:2px;border-radius:8px;background:color-mix(in srgb,var(--e3-line) 55%,transparent)}
+.e3-seg[hidden],.e3-btn[hidden]{display:none}
+.e3-share{color:var(--e3-ink)}
+/* On the narrowest phones Save picture gives way to Share, whose window saves the picture too, so that the buttons keep to one row. */
+@media (max-width:345px){.e3-tools:has(>.e3-share)>.e3-btn:nth-last-child(3){display:none}}
+.e3-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-width:28px;height:28px;padding:0 8px;margin:0;
+  font:600 12.5px/1 var(--e3-font);letter-spacing:.01em;
+  color:var(--e3-muted);background:transparent;border:0;border-radius:6px;cursor:pointer;white-space:nowrap;
+  transition:background-color .12s,color .12s;
+}
+.e3-btn:hover{color:var(--e3-ink);background:var(--e3-hover)}
+.e3-btn:focus-visible{outline:2px solid var(--e3-accent);outline-offset:1px}
+.e3-btn[aria-pressed=true],.e3-btn[aria-expanded=true]{color:var(--e3-accent);background:var(--e3-press)}
+.e3-seg .e3-btn[aria-pressed=true]{background:var(--e3-bg);box-shadow:0 1px 2px rgba(10,20,40,.12)}
+.e3-btn:disabled{opacity:.45;cursor:default}
+.e3-ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- the drawing ---- */
+.e3-stage{
+  position:relative;width:100%;overflow:hidden;
+  /* A vertical drag on a phone still scrolls the page; one that starts sideways turns the chart (see the pointer code).
+     Pinching is the chart's: it zooms. */
+  touch-action:pan-y;
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;
+  outline:none;border-radius:6px;
+}
+.e3-stage:focus-visible{box-shadow:0 0 0 2px var(--e3-bg),0 0 0 4px var(--e3-accent)}
+.e3-stage.e3-grab{cursor:grab}
+.e3-stage.e3-grabbing{cursor:grabbing}
+.e3-stage.e3-none{cursor:default}
+.e3-cv{position:absolute;left:0;top:0;display:block}
+.e3-cv-o{pointer-events:none}
+
+/* The readout of the cell under the pointer (or the keyboard's cell). */
+.e3-tip{
+  position:absolute;left:0;top:0;z-index:5;max-width:260px;padding:6px 10px;pointer-events:none;
+  font-size:12px;line-height:1.35;color:var(--e3-ink);background:var(--e3-bg);
+  border:1px solid var(--e3-line);border-radius:6px;box-shadow:var(--e3-shadow);
+}
+.e3-tip[hidden]{display:none}
+.e3-tip-h{color:var(--e3-muted);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.e3-tip-v{font-size:15px;font-weight:700;margin-top:1px}
+.e3-tip-m{display:grid;grid-template-columns:auto auto;gap:1px 10px;margin-top:3px;font-variant-numeric:tabular-nums}
+.e3-tip-m[hidden]{display:none}
+.e3-tip-k{color:var(--e3-muted)}
+.e3-tip-m span:nth-child(2n){text-align:end;white-space:nowrap}
+.e3-up{color:var(--e3-rise)}
+.e3-down{color:var(--e3-fall)}
+
+/* "Drag to turn", "Hold Ctrl and scroll to zoom". */
+.e3-hint{
+  position:absolute;left:50%;top:14px;z-index:6;transform:translateX(-50%);
+  padding:6px 12px;font-size:12.5px;font-weight:600;pointer-events:none;white-space:nowrap;
+  color:var(--e3-bg);background:var(--e3-ink);border-radius:999px;opacity:0;transition:opacity .18s;
+}
+.e3-hint.e3-show{opacity:.9}
+
+.e3-empty{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;
+  font-size:14px;font-weight:500;color:var(--e3-muted);text-align:center;
+}
+.e3-empty[hidden]{display:none}
+
+/* The mark "Charts by Exchanges.com" (src/chart-mark.js), as on the price chart (public/chart.css). */
+.e3-credit{
+  position:absolute;left:6px;bottom:4px;z-index:4;box-sizing:border-box;
+  display:flex;align-items:center;min-height:24px;padding:0 4px;line-height:0;
+  color:var(--e3-ink);text-decoration:none;border-radius:6px;
+}
+.e3-credit::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:6px;background:var(--e3-bg);opacity:.8}
+.e3-credit svg{display:block;flex:none;width:auto;height:16px;max-width:none}
+.e3-credit .ecm-by{fill:var(--e3-muted)}
+.e3-credit .ecm-name{fill:var(--e3-ink)}
+.e3-credit:not([href]){pointer-events:none}
+.e3-credit[href]:hover::before{opacity:1;box-shadow:0 0 0 1px var(--e3-line)}
+.e3-credit:focus-visible{outline:2px solid var(--e3-accent)}
+
+/* ---- under the drawing: the colour key and the source ---- */
+.e3-foot{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:6px 16px;padding-top:6px}
+.e3-legend{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--e3-muted);margin-inline-start:auto;order:2}
+.e3-legend[hidden]{display:none}
+.e3-legend-t{font-weight:600}
+.e3-legend-box{display:inline-flex;flex-direction:column;gap:3px;width:180px}
+.e3-ramp{display:block;height:8px;border-radius:4px;background:linear-gradient(to right,var(--e3-fall),var(--e3-line),var(--e3-rise))}
+.e3-ramp[hidden]{display:none}
+/* Rows with colours of their own (options.rowColors): a scale for each, with its name. */
+.e3-legend-rows{align-items:flex-start}
+.e3-legend-rows .e3-legend-box{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;width:270px}
+.e3-keys,.e3-key{display:contents}
+.e3-legend-rows .e3-legend-n{grid-column:2}
+.e3-key-n{color:var(--e3-ink);font-weight:600;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.e3-key .e3-ramp{height:11px;border-radius:3px}
+.e3-legend-n{display:flex;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.e3-source{margin:0;font-size:12px;color:var(--e3-muted);order:1}
+.e3-source a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}
+.e3-source a:hover{color:var(--e3-ink)}
+.e3-source[hidden]{display:none}
+
+/* Read by screen readers only. */
+.e3-vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* ---- the data table ---- */
+.e3-table{margin-top:8px;max-height:440px;overflow:auto;border:1px solid var(--e3-line);border-radius:var(--e3-radius)}
+.e3-table[hidden]{display:none}
+.e3-tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.e3-tbl caption{caption-side:top;padding:8px 10px;text-align:start;font-weight:650;color:var(--e3-ink)}
+.e3-tbl th,.e3-tbl td{padding:5px 10px;border-top:1px solid var(--e3-line);white-space:nowrap;text-align:start}
+.e3-tbl thead th{position:sticky;top:0;background:var(--e3-bg);color:var(--e3-muted);font-weight:600;border-top:0;box-shadow:inset 0 -1px 0 var(--e3-line)}
+.e3-tbl tbody th{font-weight:550;position:sticky;left:0;background:var(--e3-bg)}
+.e3-tbl .e3-num{text-align:end}
+
+/* ---- sizes ---- */
+.e3-fill{height:100%}
+.e3-fill .e3-stage{flex:1;min-height:160px}
+
+/* Touch screens: buttons at least 44 by 44 px, the size a finger needs. */
+@media (pointer:coarse){
+  .e3-btn{min-width:44px;height:44px}
+  .e3-tip{font-size:13px}
+  .e3-tip-v{font-size:16px}
+}
+/* Narrow: the buttons keep their icons; their words stay for screen readers only. */
+.e3-narrow .e3-tools>.e3-btn .e3-btn-t,.e3-narrow .e3-seg:not(.e3-seg-v) .e3-btn-t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* A price chart's 3D view: the three pictures keep their words, not their icons, and the title is the page's own. */
+.e3-narrow .e3-seg-v .e3-ico{display:none}
+.ec-v3 .e3-narrow .e3-title,.ec-v3 .e3-narrow .e3-legend{display:none}
+.ec-v3 .e3-narrow .e3-tools{flex-wrap:nowrap;width:100%;justify-content:space-between;gap:2px;overflow-x:auto;scrollbar-width:none}
+.ec-v3 .e3-narrow .e3-tools::-webkit-scrollbar{display:none}
+.ec-v3 .e3-narrow .e3-seg:not(.e3-seg-v){display:none}
+.ec-v3 .e3-narrow .e3-tools>.e3-btn{min-width:30px;padding:0 4px}
+.ec-v3 .e3-narrow .e3-seg-v .e3-btn{padding:0 7px}
+@media (pointer:coarse){.ec-v3 .e3-btn{min-width:36px;height:36px}}
+@media (max-width:560px){
+  .e3-bar{gap:4px 8px}
+  .e3-btn{padding:0 7px}
+  .e3-btn-t:not(.e3-seg-v *){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  .e3-legend-box{width:140px}
+}
+@media (prefers-reduced-motion:reduce){
+  .e3-btn,.e3-hint{transition:none}
+}
+@media print{
+  .e3-tools,.e3-hint{display:none}
+}
+
+/* ---- a price chart's 3D view (src/chart-view3d.js): over the flat chart's own place, in the flat chart's colours ---- */
+.ec-v3{position:absolute;z-index:6;display:flex;flex-direction:column;background:var(--ec-bg)}
+.ec-v3-host{flex:1 1 auto;min-height:0}
+/* The messages of trading (public/charttrade.css) stand in the flat chart's place, which is out of sight in 3D. */
+.ec-3d .ecr-toasts{visibility:visible}
+/* In the developers' library (src/chart-lib.css), where the flat chart's mark shows whatever its place does: the 3D
+   view's own mark stands in for it, as firmly. */
+.ecl.ec-3d .ec-credit{display:none!important}
+.ecl .ec-v3 .e3-credit{display:flex!important;visibility:visible!important;opacity:1!important;position:absolute!important}
+.ec-v3 .e3{
+  --e3-bg:var(--ec-bg);--e3-ink:var(--ec-ink);--e3-muted:var(--ec-muted);--e3-line:var(--ec-line);
+  --e3-rise:var(--ec-look-rise,var(--ec-rise));--e3-fall:var(--ec-look-fall,var(--ec-fall));--e3-accent:var(--ec-accent);--e3-font:var(--ec-font);
+}
+.ec-v3 .e3-bar{padding-bottom:4px}
+.ec-v3 .e3-title{flex-basis:140px}
+.ec-v3 .e3-stage{min-height:160px}
+.ec-v3 .e3-table{position:absolute;z-index:7;left:0;right:0;bottom:0;max-height:70%;margin:0;background:var(--e3-bg)}
+.ec-v3-invite{
+  position:absolute;z-index:6;left:50%;top:44px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;
+  width:max-content;max-width:calc(100% - 16px);padding:8px 12px;font:500 13px/1.35 var(--ec-font);color:var(--ec-ink);background:var(--ec-bg);
+  border:1px solid var(--ec-line);border-radius:var(--ec-radius);box-shadow:var(--ec-shadow);
+}
+.ec-v3-invite[hidden]{display:none}
+.ec-v3-choose{color:var(--ec-bg);background:var(--ec-accent)}
+.ec-v3-choose:hover{color:var(--ec-bg);background:color-mix(in srgb,var(--ec-accent) 86%,var(--ec-ink))}

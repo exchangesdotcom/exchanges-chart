@@ -4,6 +4,21 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.13.0 (December 2026)
+
+**The library is open source.** From this version on it comes under the Apache License 2.0, and its source is public:
+<https://github.com/exchangesdotcom/exchanges-chart>. Nothing in the library itself changes: every chart, option and file works as in 1.12.4.
+
+- **The licence** is the Apache License 2.0, word for word in `LICENSE.txt`. You may use, copy, change and hand on the library, in commercial
+  products too, as before; what is new is that you may change it and hand the changed version on.
+- **The mark stays the credit.** `NOTICE.txt`, new beside the files, says whose work the library is. The mark "Charts by Exchanges.com" on each
+  chart, with its link, is how a chart says so: please keep it. The library leaves it in place by itself, as it always did.
+- **The names stay ours.** The licence gives no right to the names ExchangesChart and Exchanges.com: a changed version that is handed on needs
+  a name of its own.
+- **The source** is in the repository, file by file, and beside the released files as `exchanges-chart.source.json`, which names each file and
+  says how they are joined into the files a page loads.
+- Versions before this one keep the terms they came with.
+
 ## 1.12.4 (December 2026)
 
 The small faults a reading of the whole code found. One picture of a chart that was working changes: a replay begun with All pressed.

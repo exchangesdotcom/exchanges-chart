@@ -1,0 +1,1262 @@
+/* The chart engine's styles (src/chart-engine.js, built as public/chart.js). Every class starts ec-.
+   Colours come only from custom properties. The site's own (--bg, --ink, --muted, --line, --rise/--up, --fall/--down,
+   --blue, --font-num) are read through the --ec-* ones below, so a page without them still gets a sound light chart,
+   and a site that embeds the chart can set --ec-* on .ec directly. The canvas reads the same --ec-* values (the
+   engine's readPalette), so the DOM parts and the drawing always agree.
+   .ec-light and .ec-dark are the engine's own palettes, for theme "light", "dark" and "auto". */
+
+.ec{
+  --ec-bg:var(--bg,var(--panel,#ffffff));
+  --ec-ink:var(--ink,#131722);
+  --ec-muted:var(--muted,#5b6475);
+  --ec-line:var(--line,#e3e7ee);
+  --ec-rise:var(--rise,var(--up,#08875d));
+  --ec-fall:var(--fall,var(--down,#d1293d));
+  --ec-accent:var(--blue,#1768d1);
+  --ec-font:var(--font-num,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
+  --ec-hover:color-mix(in srgb,var(--ec-ink) 7%,transparent);
+  --ec-press:color-mix(in srgb,var(--ec-accent) 7%,transparent);
+  --ec-shadow:0 8px 28px rgba(10,20,40,.16),0 1px 3px rgba(10,20,40,.08);
+  --ec-radius:8px;--ec-radius-l:12px;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  color:var(--ec-ink);
+  background:var(--ec-bg);
+  font-family:var(--ec-font);
+  font-size:13px;
+  line-height:1.35;
+  font-variant-numeric:tabular-nums;
+  -webkit-tap-highlight-color:transparent;
+}
+.ec-light{
+  --ec-bg:#ffffff;--ec-ink:#131722;--ec-muted:#5b6475;--ec-line:#e3e7ee;
+  --ec-rise:#08875d;--ec-fall:#d1293d;--ec-accent:#1768d1;
+}
+.ec-dark{
+  --ec-bg:#0f141c;--ec-ink:#e6ebf2;--ec-muted:#98a2b3;--ec-line:#222a36;
+  --ec-rise:#2fcf8f;--ec-fall:#ff5d6c;--ec-accent:#4a90f5;
+  --ec-shadow:0 10px 30px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+.ec *,.ec *::before,.ec *::after{box-sizing:border-box}
+/* Every box starts plain, whatever the page's own stylesheet says of input, select and textarea; each has its own rule
+   further down. test/browser/t-4-site.mjs holds the chart with the site's stylesheet against one without. */
+.ec :where(input,select,textarea){margin:0;max-width:none;border-radius:0;font-size:13px;font-weight:400;line-height:normal}
+
+/* ---- toolbar ---- */
+.ec-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:0 0 8px;min-height:36px}
+.ec-toolbar[hidden]{display:none}
+.ec-tb-group{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.ec-tb-end,.ec-tb-more{margin-inline-start:auto}
+/* A page's own "* { min-width: 0 }" let the groups shrink under their buttons, which pushed Share off a phone's row. */
+.ec-tb-group{min-width:auto}
+/* A hairline between the groups of buttons (the engine's fitToolbar counts on 13px from group to group). */
+.ec-tb-group:not([hidden])~.ec-tb-group:not([hidden],.ec-tb-end,.ec-tb-more)::before{content:"";flex:none;width:1px;height:16px;margin-inline-end:4px;background:var(--ec-line)}
+.ec-tb-end:not([hidden])+.ec-tb-more{margin-inline-start:-4px}
+.ec-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-width:28px;height:28px;padding:0 8px;margin:0;
+  font:600 12.5px/1 var(--ec-font);letter-spacing:.01em;
+  color:var(--ec-muted);background:transparent;border:0;border-radius:6px;cursor:pointer;white-space:nowrap;
+  transition:background-color .12s,color .12s;
+}
+.ec-btn:hover{color:var(--ec-ink);background:var(--ec-hover)}
+.ec-btn:focus-visible{outline:2px solid var(--ec-accent);outline-offset:1px}
+.ec-btn[aria-pressed=true],.ec-btn[aria-expanded=true]{color:var(--ec-accent);background:var(--ec-press)}
+.ec-btn[hidden]{display:none}
+.ec-btn:disabled{opacity:.45;cursor:default}
+.ec-btn-t{display:inline-block}
+.ec-btn-t[hidden]{display:none}
+.ec-ico-btn{padding:0 6px}
+/* Share stands out among the icons: the page's ink, and an edge where there is room for its word. */
+.ec-shr-open{color:var(--ec-ink)}
+.ec-shr-open:has(.ec-btn-t:not([hidden])){padding:0 9px;box-shadow:inset 0 0 0 1px var(--ec-line)}
+.ec-ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ec-per{min-width:30px;padding:0 6px}
+.ec-menu-btn .ec-ico{width:12px;height:12px;margin-inline-start:-1px;opacity:.75}
+
+/* ---- replay controls (under the toolbar while a replay is on) ---- */
+.ec-replay{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 0 8px;padding:4px 6px;
+  border:1px solid var(--ec-line);border-radius:var(--ec-radius);background:var(--ec-press);
+}
+.ec-replay .ec-btn{color:var(--ec-ink)}
+.ec-rp-speed{min-width:38px;font-variant-numeric:tabular-nums}
+.ec-rp-at{flex:1 1 auto;min-width:0;padding:0 4px;font:600 12.5px/1.3 var(--ec-font);color:var(--ec-ink);font-variant-numeric:tabular-nums}
+.ec-rp-exit{margin-inline-start:auto}
+.ec-cmp-menu .ec-mh{padding-top:6px}
+.ec-narrow .ec-replay .ec-btn{min-width:40px;height:36px}
+
+/* ---- menus (chart type, indicators, drawings) ---- */
+.ec-menu{
+  position:absolute;z-index:30;min-width:180px;overscroll-behavior:contain;max-width:min(440px,calc(100% - 8px));max-height:min(420px,80vh);overflow:auto;
+  padding:6px;color:var(--ec-ink);background:var(--ec-bg);
+  border:1px solid var(--ec-line);border-radius:var(--ec-radius);box-shadow:var(--ec-shadow);
+}
+.ec-menu[hidden]{display:none}
+.ec-mi{
+  display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:5px 8px;margin:0;
+  font:500 13px/1.2 var(--ec-font);text-align:start;color:var(--ec-ink);background:none;border:0;border-radius:6px;cursor:pointer;
+}
+.ec-mi:hover,.ec-mi:focus-visible{background:var(--ec-hover);outline:none}
+.ec-mi:focus-visible{box-shadow:inset 0 0 0 2px var(--ec-accent)}
+.ec-mi[aria-checked=true]{color:var(--ec-accent);font-weight:650}
+.ec-mi[aria-checked=true]::after{content:"";margin-inline-start:auto;width:10px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-2px)}
+.ec-mi .ec-ico{opacity:.85}
+/* The Draw menu (added Dec 18): its tools in groups under headings, two columns where there is room; the magnet, Remove
+   all drawings and Reset chart across the foot. The box a text note is typed in, over the chart. */
+.ec-draw-menu{display:grid;grid-template-columns:repeat(2,minmax(0,auto));column-gap:6px;max-height:min(520px,85vh)}
+.ec-draw-menu .ec-mg:first-child{grid-row:span 2}
+.ec-draw-menu .ec-mi{overflow-wrap:anywhere}
+.ec-draw-menu>.ec-mi,.ec-msep{grid-column:1/-1}
+.ec-mh{padding:6px 8px 2px;font:650 11.5px/1.3 var(--ec-font);letter-spacing:.01em;color:var(--ec-muted)}
+.ec-msep{height:1px;margin:5px 4px;background:var(--ec-line)}
+.ec-note-in{
+  position:absolute;z-index:20;width:min(240px,calc(100% - 8px));height:30px;padding:0 8px;
+  font:600 13px var(--ec-font);color:var(--ec-ink);background:var(--ec-bg);
+  border:1.5px solid var(--ec-accent);border-radius:6px;box-shadow:var(--ec-shadow);outline:none;
+}
+@media (max-width:420px){.ec-draw-menu{grid-template-columns:minmax(0,1fr)}.ec-draw-menu .ec-mg:first-child{grid-row:auto}}
+.ec-ind{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.ec-ind-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:32px;padding:2px 8px;border-radius:6px}
+.ec-ind-row:hover{background:var(--ec-hover)}
+.ec-ind-row input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--ec-accent);flex:none}
+.ec-ind-name{flex:1 0 auto;display:flex;align-items:center;gap:8px;font-weight:550;white-space:nowrap;cursor:pointer}
+.ec-par{display:inline-flex;align-items:center;gap:4px;color:var(--ec-muted);font-size:12px}
+.ec-pars{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.ec-pars[hidden]{display:none}
+.ec-ind-grp{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.ec-ind-grp+.ec-ind-grp{margin-top:4px;padding-top:4px;border-top:1px solid var(--ec-line)}
+.ec-ind-head{padding:6px 8px 2px;font:650 11.5px/1.3 var(--ec-font);letter-spacing:.01em;color:var(--ec-muted)}
+.ec-ind-note{margin:0 0 4px;padding:6px 8px;font-size:12px;color:var(--ec-ink);background:var(--ec-hover);border-radius:6px}
+.ec-ind-note[hidden]{display:none}
+.ec-ind-row input[type=checkbox]:disabled+span{opacity:.55}
+.ec-par-t{white-space:nowrap}
+.ec-par input{
+  width:3.6em;height:26px;padding:0 4px;font:500 12.5px var(--ec-font);font-variant-numeric:tabular-nums;text-align:end;
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:5px;
+}
+.ec-par input:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0;border-color:transparent}
+/* r4-formula: the reader's own formulas (round 4). Their group at the foot of the Indicators menu (each with Edit and
+   Remove), and the editor that takes the menu's place: name, examples, the text in a fixed-width font, the answer (an
+   error is a button that selects its place), the pane box, a short guide, Save, Cancel, Remove. */
+.ec-menu.ec-fx-on{width:min(460px,calc(100% - 8px));max-height:min(620px,88vh)}
+.ec-fx-row .ec-fx-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;cursor:default}
+.ec-fx-new{color:var(--ec-accent);font-weight:600}
+.ec-fx{display:grid;gap:8px;padding:2px}
+.ec-fx-top{display:flex;align-items:center;gap:6px}
+.ec-fx-top .ec-fx-back{width:auto;flex:none;color:var(--ec-accent)}
+.ec-fx-title{flex:1 1 auto;font:650 14px/1.3 var(--ec-font);text-align:end;color:var(--ec-ink)}
+.ec-fx-f{display:grid;gap:3px}
+.ec-fx-l{font:600 11.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ec-fx input[type=text],.ec-fx select,.ec-fx textarea{
+  width:100%;box-sizing:border-box;padding:5px 8px;font:500 13px/1.35 var(--ec-font);
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:6px;
+}
+.ec-fx input[type=text],.ec-fx select{height:32px;padding-block:0}
+.ec-fx textarea{
+  min-height:150px;resize:vertical;white-space:pre;overflow:auto;tab-size:2;
+  font:500 12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+.ec-fx input:focus-visible,.ec-fx select:focus-visible,.ec-fx textarea:focus-visible,.ec-fx button:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0;border-color:transparent}
+.ec-fx-msg{min-height:1.4em;padding:6px 8px;font:500 12.5px/1.4 var(--ec-font);border-radius:6px;background:var(--ec-hover)}
+.ec-fx-msg:empty{display:none}
+.ec-fx-ok{color:var(--ec-ink)}
+.ec-fx-bad{color:var(--ec-fall);background:color-mix(in srgb,var(--ec-fall) 9%,transparent)}
+.ec-fx-goto{all:unset;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.ec-fx-chk{display:flex;align-items:center;gap:8px;font:500 13px/1.3 var(--ec-font);cursor:pointer}
+.ec-fx-chk input{width:16px;height:16px;margin:0;accent-color:var(--ec-accent)}
+.ec-fx-chk input:disabled+span{opacity:.6}
+.ec-fx-mini{
+  justify-self:start;padding:3px 8px;font:600 12px/1.3 var(--ec-font);color:var(--ec-accent);
+  background:none;border:1px solid var(--ec-line);border-radius:6px;cursor:pointer;
+}
+.ec-fx-mini:hover{background:var(--ec-hover)}
+.ec-fx-mini[hidden],.ec-fx-help[hidden]{display:none}
+.ec-fx-help{display:grid;gap:6px;padding:8px 10px;font:500 12px/1.45 var(--ec-font);color:var(--ec-ink);background:var(--ec-hover);border-radius:6px}
+.ec-fx-help p{margin:0}
+.ec-fx-acts{display:flex;flex-wrap:wrap;gap:6px}
+.ec-fx-btn{
+  min-height:32px;padding:0 12px;font:600 13px/1 var(--ec-font);color:var(--ec-ink);
+  background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:6px;cursor:pointer;
+}
+.ec-fx-btn:hover{background:var(--ec-hover)}
+.ec-fx-save{color:var(--ec-bg);background:var(--ec-accent);border-color:var(--ec-accent)}
+.ec-fx-save:hover{background:color-mix(in srgb,var(--ec-accent) 86%,var(--ec-ink))}
+.ec-fx-rm{margin-inline-start:auto;color:var(--ec-fall)}
+.ec-fx-free{margin:0;font:500 11.5px/1.4 var(--ec-font);color:var(--ec-muted)}
+.ec-sheet .ec-fx input[type=text],.ec-sheet .ec-fx select{height:44px;font-size:16px}
+.ec-sheet .ec-fx textarea{font-size:16px}
+.ec-sheet .ec-fx-btn{min-height:44px}
+@media (pointer:coarse){.ec-fx-mini{min-height:44px;min-width:44px;padding:0 12px}.ec-fx-btn{min-height:44px}}
+
+/* ---- the chart itself ---- */
+.ec-stage{
+  position:relative;width:100%;overflow:hidden;
+  /* A vertical drag on a phone still scrolls the page; a sideways one is the chart's (see the engine's pointer code). */
+  touch-action:pan-y;
+  -webkit-user-select:none;user-select:none;
+  /* No "save image" or text menu under a long press on a phone: a long press shows the crosshair. */
+  -webkit-touch-callout:none;
+  /* No rounded corners here: with them the browser draws the canvases aside and cuts them with a mask at every frame. */
+  outline:none;
+}
+.ec-stage:focus-visible{border-radius:4px;box-shadow:0 0 0 2px var(--ec-bg),0 0 0 4px var(--ec-accent)}
+.ec-cv{position:absolute;left:0;top:0;display:block}
+.ec-cv-o{pointer-events:none}
+.ec-stage.ec-cross{cursor:crosshair}
+.ec-stage.ec-grab{cursor:grab}
+.ec-stage.ec-grabbing{cursor:grabbing}
+.ec-stage.ec-ns{cursor:ns-resize}
+.ec-stage.ec-ew{cursor:ew-resize}
+.ec-stage.ec-move{cursor:move}
+/* A drawing tool is chosen, or a drawing selected: touches on the chart place or move it instead of scrolling. */
+.ec-stage.ec-drawing{touch-action:none}
+
+/* The legend: DOM over the canvas, top left of each pane; never takes the pointer. The halo keeps it readable over
+   candles. */
+/* No height of its own: the browser keeps it as a layer over the canvas, and one as large as the chart costs a sixth of
+   a frame and its size in memory. */
+.ec-legends{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none}
+.ec-legend{
+  position:absolute;left:8px;display:flex;flex-direction:column;gap:1px;max-width:calc(100% - 90px);
+  font-size:12px;line-height:17px;
+  text-shadow:0 0 2px var(--ec-bg),0 0 4px var(--ec-bg);
+}
+/* The halo as an outline behind the letters: blurred shadows are drawn again with every figure that changes, and made a
+   move of the crosshair four times slower. light-dark() stands for the browsers that put the outline behind the letters
+   of ordinary text (Chrome does both from 123 on); any other keeps two shadows. */
+@supports (color:light-dark(red,red)){
+  .ec-legend{text-shadow:none;-webkit-text-stroke:4px color-mix(in srgb,var(--ec-bg) 88%,transparent);paint-order:stroke fill;stroke-linejoin:round}
+  .ecv-acts{-webkit-text-stroke:0}
+}
+.ec-lg-row{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:0}
+.ec-lg-name{font-weight:700;font-size:13px;color:var(--ec-ink)}
+.ec-lg-date{color:var(--ec-muted)}
+.ec-lg-it{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap}
+.ec-lg-k{color:var(--ec-muted);font-weight:500}
+.ec-lg-since{margin-inline-start:-5px;white-space:nowrap}
+/* The legend runs left to right on every page; words of a right-to-left language keep their own order inside it. */
+.ec-lg-k,.ec-lg-name,.ec-lg-ty,.ec-lg-tx,.ecv-nm{unicode-bidi:plaintext}
+.ec-lg-v{font-weight:600;color:var(--ec-ink)}
+.ec-lg-big{font-size:13px;font-weight:700}
+/* The button that many indicators are put away behind, and the row while they are. */
+.ec-lg-more{
+  appearance:none;display:inline-flex;align-items:center;gap:4px;align-self:center;min-height:24px;margin:0 0 0 -4px;padding:0 4px;pointer-events:auto;
+  font:inherit;font-weight:600;color:var(--ec-muted);background:none;border:0;border-radius:4px;cursor:pointer;text-shadow:inherit;
+}
+.ec-lg-more .ec-ico{width:12px;height:12px}
+.ec-lg-more[aria-expanded=true] .ec-ico{transform:rotate(180deg)}
+.ec-lg-more:hover{color:var(--ec-ink);background:var(--ec-hover)}
+.ec-lg-more:focus-visible{outline:2px solid var(--ec-accent);outline-offset:-1px}
+.ec-lg-put>.ecv-it{display:none}
+/* A narrow chart: two short rows at any time. The market and its change, or under the crosshair the bar's date and
+   change; then its open, high, low and close. The volume is read in the data table. */
+.ec-narrow .ec-lg-row:not(.ec-lg-main)>.ec-lg-it{flex-wrap:wrap}
+.ec-narrow .ec-lg-main{column-gap:5px;font-size:calc(11px*var(--ec-text,1))}
+.ec-narrow .ec-lg-main::before{content:"";flex:0 0 100%;height:0}
+.ec-narrow .ec-lg-main .ec-lg-it{gap:2px}
+.ec-narrow .ec-lg-name,.ec-narrow .ec-lg-date{order:-2}
+.ec-narrow .ec-lg-name{overflow:hidden;max-width:58%;text-overflow:ellipsis;white-space:nowrap}
+.ec-narrow .ec-lg-chg{order:-1;margin-inline-start:4px;white-space:nowrap}
+.ec-narrow .ec-lg-since{order:-1;margin-inline-start:0}
+.ec-narrow .ec-lg-main .ec-lg-date,.ec-narrow .ec-lg-at .ec-lg-name,.ec-narrow .ec-lg-main .ec-lg-vol{display:none}
+.ec-narrow .ec-lg-at .ec-lg-date{display:inline}
+.ec-up{color:var(--ec-look-rise,var(--ec-rise))}
+.ec-down{color:var(--ec-look-fall,var(--ec-fall))}
+
+/* A marker's note, next to the crosshair. */
+.ec-tip{
+  position:absolute;z-index:5;max-width:240px;padding:6px 9px;pointer-events:none;
+  font-size:12px;line-height:1.35;color:var(--ec-ink);background:var(--ec-bg);
+  border:1px solid var(--ec-line);border-radius:6px;box-shadow:var(--ec-shadow);
+}
+.ec-tip[hidden]{display:none}
+.ec-tip-row{display:flex;align-items:baseline;gap:6px}
+.ec-tip-row+.ec-tip-row{margin-top:3px}
+/* R5-trade: the marker under the pointer, in full. */
+.ec-tip-h{font-weight:650}
+.ec-tip-kv{justify-content:space-between;gap:14px;color:var(--ec-muted)}
+.ec-tip-v{color:var(--ec-ink);font-weight:600}
+.ec-tip-d{color:var(--ec-muted);font-size:11px}
+
+/* "Use Ctrl + scroll to zoom" and the like. */
+.ec-hint{
+  position:absolute;left:50%;top:40%;z-index:6;transform:translate(-50%,-50%);
+  padding:8px 14px;font-size:13px;font-weight:600;pointer-events:none;
+  color:var(--ec-bg);background:var(--ec-ink);border-radius:999px;opacity:0;transition:opacity .18s;
+}
+.ec-hint.ec-show{opacity:.92}
+/* R8-history: older bars on their way, or where they begin: a small note at the left edge of the plot. */
+.ec-older{
+  position:absolute;left:8px;z-index:6;max-width:80%;padding:3px 8px;font-size:calc(11.5px*var(--ec-text,1));font-weight:600;
+  color:var(--ec-muted);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:999px;pointer-events:none;
+}
+.ec-older[hidden]{display:none}
+
+.ec-empty{
+  position:absolute;inset:0 0 28px 0;display:flex;align-items:center;justify-content:center;padding:16px;
+  font-size:14px;font-weight:500;color:var(--ec-muted);text-align:center;
+}
+.ec-empty[hidden]{display:none}
+
+/* The mark "Charts by Exchanges.com" (src/chart-mark.js): bottom left inside the plot, above the time axis, on a pale
+   plate of the chart's background so that it reads over bars and volume. A link everywhere but on exchanges.com. */
+.ec-credit{
+  position:absolute;left:6px;bottom:calc(28px*var(--ec-text,1));z-index:4;box-sizing:border-box;
+  display:flex;align-items:center;min-height:24px;padding:0 4px;line-height:0;
+  color:var(--ec-ink);text-decoration:none;border-radius:6px;
+}
+.ec-credit::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:6px;background:var(--ec-bg);opacity:.8}
+.ec-credit svg{display:block;flex:none;width:auto;height:calc(16px*var(--ec-text,1));max-width:none}
+.ec-credit .ecm-by{fill:var(--ec-muted)}
+.ec-credit .ecm-name{fill:var(--ec-ink)}
+.ec-credit:not([href]){pointer-events:none}
+.ec-credit[href]:hover::before{opacity:1;box-shadow:0 0 0 1px var(--ec-line)}
+.ec-credit:focus-visible{outline:2px solid var(--ec-accent)}
+
+/* The lines between panes: drag (or focus and use the arrow keys) to give a pane more room. */
+.ec-seps{position:absolute;left:0;top:0;width:0;height:0}
+.ec-sep{position:absolute;left:0;height:8px;cursor:row-resize;touch-action:none;outline:none}
+.ec-sep::after{content:"";position:absolute;left:0;right:0;top:3px;height:2px;border-radius:1px;background:transparent;transition:background-color .12s}
+.ec-sep:hover::after,.ec-sep:focus-visible::after{background:var(--ec-accent)}
+
+.ec-source{margin:6px 0 0;font-size:12px;color:var(--ec-muted)}
+.ec-source a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}
+.ec-source a:hover{color:var(--ec-ink)}
+.ec-source[hidden]{display:none}
+
+/* Read by screen readers only. */
+.ec-vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* ---- the data table ---- */
+.ec-table{margin-top:8px;max-height:420px;overflow:auto;border:1px solid var(--ec-line);border-radius:var(--ec-radius)}
+.ec-table[hidden]{display:none}
+.ec-tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ec-tbl caption{caption-side:top;padding:8px 10px;text-align:start;font-weight:650;color:var(--ec-ink)}
+.ec-tbl th,.ec-tbl td{padding:5px 10px;border-top:1px solid var(--ec-line);white-space:nowrap;text-align:start}
+.ec-tbl thead th{position:sticky;top:0;background:var(--ec-bg);color:var(--ec-muted);font-weight:600;border-top:0;box-shadow:inset 0 -1px 0 var(--ec-line)}
+.ec-tbl tbody th{font-weight:500}
+.ec-tbl .ec-num{text-align:end}
+/* R6-faults: on a phone the title takes two lines and the date stays in sight while the figures are scrolled sideways. */
+.ec-tbl caption{width:min(100%,calc(100vw - 64px));box-sizing:border-box}
+.ec-tbl tbody th,.ec-tbl thead th:first-child{position:sticky;inset-inline-start:0;background:var(--ec-bg)}
+.ec-tbl thead th:first-child{z-index:1}
+.ec-note{margin:0;padding:8px 10px;font-size:12px;color:var(--ec-muted)}
+
+/* ---- sizes ---- */
+.ec-fill{height:100%}
+.ec-fill .ec-stage{flex:1;min-height:120px}
+/* Full screen: the Fullscreen API's, or the fallback that fills the window (phones without the API). */
+.ec-full,.ec-max{padding:12px;background:var(--ec-bg)}
+.ec-full .ec-stage,.ec-max .ec-stage{flex:1;min-height:0}
+.ec-max{position:fixed;inset:0;z-index:2147483000;overflow:auto}
+
+/* Touch screens: every button and menu row at least 44 by 44 px, the size a finger needs. The number boxes are 16 px
+   so a phone does not zoom the page when one is focused. */
+@media (pointer:coarse){
+  .ec-btn{min-width:44px;height:44px}
+  .ec-ico-btn{padding:0 10px}
+  .ec-mi,.ec-ind-row{min-height:44px}
+  .ec-ind-row input[type=checkbox]{width:20px;height:20px}
+  .ec-par input{height:44px;width:4em;font-size:16px}
+  .ec-sep{height:16px}
+  .ec-sep::after{top:7px}
+}
+
+/* ---- phones and small widgets: .ec-narrow (the engine sets it when the chart is under 520 px wide, or on a touch
+   screen held sideways). The toolbar is one row: the periods, which scroll sideways when they do not fit, and a
+   "more" button; menus open as a sheet along the bottom of the screen. ---- */
+.ec-tb-group[hidden]{display:none}
+.ec-mi-note{margin-inline-start:auto;color:var(--ec-muted);font-weight:500}
+.ec-mi[aria-haspopup] .ec-ico{transform:rotate(-90deg);opacity:.6}
+.ec-mi[aria-haspopup]>.ec-mi-note+.ec-ico:only-of-type{margin-inline-start:4px}
+[dir=rtl] .ec-mi[aria-haspopup] .ec-ico{transform:rotate(90deg)}
+.ec-mi[aria-haspopup]>.ec-ico:only-of-type{margin-inline-start:auto}
+[dir=rtl] .ec-mi[aria-haspopup]>.ec-ico:only-of-type{margin-inline:0;margin-right:auto} /* R6-faults: the site draws pictures left to right on its Arabic pages, so "start" is the wrong side of one */
+[dir=rtl] .ec-mi[aria-haspopup]>.ec-mi-note+.ec-ico:only-of-type{margin-right:4px}
+/* Between a phone and a wide page: the full toolbar with its buttons closer, so that it keeps to one row for longer. */
+.ec-snug .ec-toolbar .ec-btn{padding:0 5px}
+.ec-narrow .ec-toolbar{flex-wrap:nowrap;gap:4px;padding-bottom:6px}
+.ec-narrow .ec-tb-group{flex-wrap:nowrap}
+.ec-narrow .ec-tb-per{
+  position:relative;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;
+  overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y;
+}
+.ec-narrow .ec-tb-per::-webkit-scrollbar{display:none}
+.ec-narrow .ec-per{flex:1 0 auto}
+.ec-narrow .ec-tb-end{margin-inline-start:0}
+.ec-menu.ec-sheet{
+  position:fixed;left:0;right:0;bottom:0;top:auto;z-index:2147483002;
+  min-width:0;max-width:none;max-height:min(72vh,560px);overscroll-behavior:contain;
+  padding:4px 10px calc(12px + env(safe-area-inset-bottom,0px));
+  border-width:1px 0 0;border-radius:16px 16px 0 0;
+}
+.ec-menu.ec-pop{width:max-content;max-width:min(440px,calc(100vw - 16px))} /* R6-faults: a small chart's menu on a wide screen */
+.ec-menu.ec-pop.ec-draw-menu{max-width:min(640px,calc(100vw - 16px))}
+.ec-sheet::before{content:"";display:block;width:36px;height:4px;margin:4px auto 8px;border-radius:2px;background:var(--ec-line)}
+.ec-sheet .ec-mi{min-height:44px;padding:8px 10px;font-size:15px}
+.ec-sheet .ec-ind-row{min-height:48px;padding:4px 8px;font-size:14px}
+.ec-sheet .ec-par input{height:44px;font-size:16px}
+.ec-scrim{position:fixed;inset:0;z-index:2147483001;background:rgba(10,15,25,.34)}
+.ec-dark .ec-scrim{background:rgba(0,0,0,.5)}
+/* Narrow: the toolbar's words give way to their icons where there are icons; periods stay. */
+@media (max-width:560px){
+  .ec-ico-btn .ec-btn-t{display:none}
+  .ec-legend{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ec-btn,.ec-hint,.ec-sep::after{transition:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .ec-sheet{animation:ec-sheet-in .18s ease-out}
+  @keyframes ec-sheet-in{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+}
+@media print{
+  .ec-toolbar,.ec-seps{display:none}
+}
+
+/* The business licence (round 4, src/chart-licence.js): a licensed business's own name in the chart's corner, above the
+   mark, which always stays. Plain text; a link only when the business gives one. */
+.ec-brand{
+  position:absolute;left:6px;bottom:calc(54px*var(--ec-text,1));z-index:4;max-width:calc(100% - 96px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1;padding:3px 4px;
+  color:var(--ec-ink);text-decoration:none;opacity:.8;border-radius:4px;
+}
+a.ec-brand[href]:hover{opacity:1;text-decoration:underline}
+.ec-brand:focus-visible{opacity:1;outline:2px solid var(--ec-accent)}
+.ec-brand[hidden]{display:none}
+
+/* lib-addon drawings: from here to "lib-addon end" the library's core build leaves out, and its drawings add-on brings
+   (scripts/build.mjs, step 2b9). */
+/* ---- round 4 drawing tools (src/chart-drawings2.js) ----
+   The bar of buttons over a selected drawing: colour (opens a row of swatches), line width, line style, lock,
+   duplicate and remove. Positioned by the engine over the drawing, inside the stage. The Draw menu gets a third column
+   where there is room, for its five groups. */
+.ec-dbar{
+  position:absolute;z-index:19;display:flex;flex-direction:column;gap:4px;padding:3px;
+  background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:var(--ec-radius);box-shadow:var(--ec-shadow);
+  touch-action:manipulation;
+}
+.ec-dbar[hidden],.ec-dbar-pal[hidden]{display:none}
+.ec-dbar-row,.ec-dbar-pal{display:flex;align-items:center;gap:2px}
+.ec-dbar-pal{flex-wrap:wrap;max-width:216px;padding:2px 1px 1px;border-top:1px solid var(--ec-line)}
+.ec-dbar-b{
+  display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;margin:0;
+  color:var(--ec-muted);background:transparent;border:0;border-radius:6px;cursor:pointer;
+}
+.ec-dbar-b:hover{color:var(--ec-ink);background:var(--ec-hover)}
+.ec-dbar-b:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0}
+.ec-dbar-b[aria-pressed=true],.ec-dbar-b[aria-expanded=true]{color:var(--ec-accent);background:var(--ec-press)}
+.ec-dbar-del:hover{color:var(--ec-fall)}
+.ec-dbar-sep{width:1px;height:18px;margin:0 3px;background:var(--ec-line)}
+.ec-dbar-sw{display:block;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ec-ink) 22%,transparent)}
+.ec-dbar-sw-t{background:var(--ec-accent)}
+.ec-dbar-c{width:24px;height:24px}
+.ec-dbar-c[aria-pressed=true]{background:none;box-shadow:inset 0 0 0 2px var(--ec-accent)}
+@media (pointer:coarse){.ec-dbar-b{width:38px;height:38px}.ec-dbar-c{width:32px;height:32px}.ec-dbar-pal{max-width:290px}}
+.ec-dbar-n{margin-inline-start:3px;font:600 11px/1 var(--ec-font);white-space:nowrap}
+.ec-dbar-b:has(.ec-dbar-n){width:auto;padding:0 5px}
+/* "More settings" of a drawing: words, then the intervals it is shown on. */
+.ec-dbar-more{display:grid;gap:2px;max-width:236px;padding:4px 1px 1px;border-top:1px solid var(--ec-line)}
+.ec-dbar-more[hidden]{display:none}
+.ec-dbar-w{width:auto;height:auto;min-height:30px;padding:4px 8px;font:500 13px/1.25 var(--ec-font);text-align:start;justify-content:flex-start;color:var(--ec-ink)}
+.ec-dbar-h{padding:5px 8px 1px;font:650 11.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ec-dbar-sp{display:flex;flex-wrap:wrap;gap:2px}
+.ec-dbar-sp .ec-dbar-w[aria-pressed=false]{color:var(--ec-muted);text-decoration:line-through}
+/* The Draw menu: the favourites in a row or two, then the groups in columns, a star beside each tool. */
+.ec-draw-menu>.ec-dm-cols,.ec-draw-menu>.ec-dm-favs{grid-column:1/-1;grid-row:auto}
+.ec-dm-cols{columns:2;column-gap:8px}
+.ec-dm-cols .ec-mg{break-inside:avoid;padding-bottom:4px}
+.ec-dm-favs{display:flex;flex-wrap:wrap;gap:0 4px;padding-bottom:4px;border-bottom:1px solid var(--ec-line)}
+.ec-dm-favs .ec-mh{flex:1 0 100%}
+.ec-dm-favs .ec-mi{width:auto}
+.ec-dm-row{display:flex;align-items:center}
+.ec-dm-row .ec-mi{flex:1 1 auto;min-width:0}
+.ec-dm-star{display:flex;flex:none;align-items:center;justify-content:center;width:24px;height:28px;border-radius:6px;cursor:pointer;opacity:.35}
+.ec-dm-star .ec-ico{width:13px;height:13px}
+.ec-dm-star:hover{background:var(--ec-hover);opacity:1}
+.ec-dm-star.ec-dm-on{opacity:1}
+.ec-draw-menu .ec-dm-on .ec-ico{color:var(--ec-accent);fill:currentColor}
+.ec-dm-on path{fill:currentColor}
+@media (pointer:coarse){.ec-dbar-w{min-height:44px}.ec-dbar-more{max-width:290px}.ec-dm-star{width:44px;height:44px}}
+@media (max-width:420px){.ec-dm-cols{columns:1}}
+@media (min-width:760px){.ec-dm-cols{columns:3}}
+@media (min-width:1000px){.ec-menu.ec-draw-menu:not(.ec-sheet){max-width:min(900px,calc(100% - 8px))}.ec-dm-cols{columns:4}}
+/* The list of drawings: in the box of the indicators' settings (.ecv-dlg). */
+.ec-dl-body{gap:0;padding:6px}
+.ec-dl-n{display:flex;flex:1 1 auto;align-items:center;gap:8px;min-width:0;min-height:30px;margin:0;padding:2px 4px;font:inherit;font-size:13px;text-align:start;color:var(--ec-ink);background:none;border:0;border-radius:5px;cursor:pointer}
+.ec-dl-n .ec-ico{flex:none;color:var(--ec-muted)}
+.ec-dl-n:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0}
+.ec-dl-n.ecv-dim{color:var(--ec-muted)}
+.ec-dl-on{background:var(--ec-press)}
+.ec-dl .ecv-mini[disabled]{opacity:.35;cursor:default}
+@media (pointer:coarse){.ec-dl-n{min-height:44px}}
+/* lib-addon end */
+@media (min-width:760px){
+  .ec-draw-menu{grid-template-columns:repeat(3,minmax(0,auto))}
+}
+/* R5-studies: the brace above was missing, so every rule from here to the end of the file (the chart types' menu, the
+   command palette, the shortcut list) only applied to pages at least 760 px wide. */
+
+/* ---- round 4 (Dec 2026): the Type menu in groups, a type's settings, the command palette and the shortcut list
+   (src/chart-types.js) ---- */
+.ec-ty-menu{min-width:230px;max-height:min(560px,85vh)}
+.ec-ty-menu .ec-mg+.ec-mg{margin-top:4px;padding-top:2px;border-top:1px solid var(--ec-line)}
+.ec-ty-row{display:flex;align-items:center;gap:2px}
+.ec-ty-row .ec-mi{flex:1 1 auto;min-width:0}
+.ec-ty-ico{width:16px;height:16px;color:var(--ec-muted)}
+.ec-mi[aria-checked=true] .ec-ty-ico{color:var(--ec-accent)}
+.ec-mi:disabled{opacity:.45;cursor:default}
+.ec-mi:disabled:hover{background:none}
+.ec-ty-name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec-ty-gear{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;padding:0;margin:0;
+  color:var(--ec-muted);background:none;border:0;border-radius:6px;cursor:pointer;
+}
+.ec-ty-gear:hover,.ec-ty-gear:focus-visible{color:var(--ec-ink);background:var(--ec-hover);outline:none}
+.ec-ty-gear:focus-visible{box-shadow:inset 0 0 0 2px var(--ec-accent)}
+.ec-ty-set{display:grid;gap:10px;width:min(300px,calc(100vw - 24px));padding:12px}
+.ec-sheet .ec-ty-set,.ec-ty-set.ec-sheet{width:auto}
+.ec-ty-title{display:flex;align-items:center;gap:8px;font:650 14px/1.3 var(--ec-font)}
+.ec-ty-title .ec-ty-ico{color:var(--ec-accent)}
+.ec-ty-form{display:grid;gap:10px}
+.ec-ty-field{display:grid;gap:5px}
+.ec-ty-lab{font-size:12px;font-weight:600;color:var(--ec-muted)}
+.ec-seg{display:flex;padding:2px;gap:2px;background:var(--ec-hover);border-radius:6px}
+.ec-seg button{
+  flex:1 1 0;min-width:0;height:28px;padding:0 8px;margin:0;font:600 12.5px/1 var(--ec-font);
+  color:var(--ec-muted);background:none;border:0;border-radius:5px;cursor:pointer;white-space:nowrap;
+}
+.ec-seg button:hover{color:var(--ec-ink)}
+.ec-seg button[aria-pressed=true]{color:var(--ec-ink);background:var(--ec-bg);box-shadow:0 1px 2px rgba(10,20,40,.18)}
+.ec-seg button:focus-visible{outline:2px solid var(--ec-accent);outline-offset:-1px}
+.ec-ty-num{justify-content:space-between;font-size:12.5px}
+.ec-ty-num input{width:6.5em}
+.ec-ty-now{margin:0;padding:7px 9px;font-size:12px;color:var(--ec-ink);background:var(--ec-hover);border-radius:6px}
+.ec-ty-now[hidden]{display:none}
+.ec-ty-foot{display:flex;justify-content:flex-end}
+.ec-ty-done{
+  height:32px;padding:0 14px;margin:0;font:600 13px/1 var(--ec-font);color:var(--ec-bg);background:var(--ec-accent);
+  border:0;border-radius:6px;cursor:pointer;
+}
+.ec-ty-done:hover{filter:brightness(1.08)}
+.ec-ty-done:focus-visible{outline:2px solid var(--ec-accent);outline-offset:2px}
+.ec-lg-ty{
+  padding:1px 6px;font-size:11.5px;font-weight:600;color:var(--ec-muted);
+  background:var(--ec-hover);border-radius:4px;white-space:nowrap;
+}
+/* The command palette and the shortcut list: over the whole chart, the chart dimmed under them. */
+.ec-ovl{
+  position:absolute;inset:0;z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:44px 12px 12px;
+  background:color-mix(in srgb,var(--ec-bg) 55%,transparent);
+}
+.ec-cmdk,.ec-keys{
+  display:flex;flex-direction:column;width:min(520px,100%);max-height:100%;overflow:hidden;
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:var(--ec-radius-l);box-shadow:var(--ec-shadow);
+}
+.ec-cmdk-top{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--ec-line)}
+.ec-cmdk-ico{color:var(--ec-muted)}
+.ec-cmdk-in{
+  flex:1 1 auto;min-width:0;height:44px;padding:0;margin:0;font:500 15px var(--ec-font);
+  color:var(--ec-ink);background:none;border:0;outline:none;
+}
+.ec-cmdk-in::placeholder{color:var(--ec-muted);opacity:.85}
+.ec-cmdk-list{flex:1 1 auto;min-height:0;max-height:340px;overflow:auto;padding:6px}
+.ec-cmdk-opt{display:flex;align-items:center;gap:10px;min-height:32px;padding:5px 8px;border-radius:6px;cursor:pointer}
+.ec-cmdk-opt[aria-selected=true]{background:var(--ec-press)}
+.ec-cmdk-opt[aria-disabled=true]{opacity:.5;cursor:default}
+.ec-cmdk-g{flex:none;width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:600;color:var(--ec-muted)}
+.ec-cmdk-l{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:550}
+.ec-cmdk-on .ec-cmdk-l{color:var(--ec-accent)}
+.ec-cmdk-on .ec-cmdk-l::after{content:" \2713"}
+.ec-cmdk-none{margin:0;padding:14px 16px;font-size:13px;color:var(--ec-muted)}
+.ec-cmdk-none[hidden]{display:none}
+.ec-kbd{
+  display:inline-block;flex:none;min-width:20px;padding:2px 5px;font:600 11px/1.2 var(--ec-font);text-align:center;white-space:nowrap;
+  color:var(--ec-muted);background:var(--ec-hover);border:1px solid var(--ec-line);border-bottom-width:2px;border-radius:4px;
+}
+.ec-keys{width:min(440px,100%);padding:14px 16px;gap:10px;overflow:auto}
+.ec-keys-title{font:650 14px/1.3 var(--ec-font)}
+.ec-keys-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.ec-keys-tbl td{padding:5px 0;vertical-align:middle;border-top:1px solid var(--ec-line)}
+.ec-keys-tbl tr:first-child td{border-top:0}
+.ec-keys-tbl td.ec-keys-k{width:44%;padding-inline-end:10px;white-space:nowrap}
+.ec-keys-or{display:inline-block;width:4px}
+.ec-narrow .ec-ovl{padding:12px 4px 4px}
+.ec-narrow .ec-cmdk-g{width:6.2em;white-space:normal;overflow-wrap:break-word;hyphens:auto;line-height:1.25}
+.ec-narrow .ec-keys-tbl td.ec-keys-k{white-space:normal}
+@media (pointer:coarse){
+  .ec-cmdk-opt{min-height:44px}
+  .ec-cmdk-in{font-size:16px}
+  .ec-ty-gear{width:44px;height:44px}
+  .ec-seg button{height:44px}
+}
+@media (forced-colors:active){
+  .ec-cmdk-opt[aria-selected=true],.ec-seg button[aria-pressed=true]{outline:2px solid Highlight}
+}
+
+/* ---- round 5 (Dec 2026): the chart for everyone (src/chart-access.js; what was checked: docs/chart-accessibility.md) ----
+   --ec-text is the reader's text size (1 to 2), --ec-edge the outline of boxes a person types or picks in (3:1 on the
+   background, WCAG 1.4.11), --ec-look-rise and --ec-look-fall the reader's own colours. */
+.ec{--ec-edge:color-mix(in srgb,var(--ec-muted) 82%,var(--ec-bg))}
+.ec-strong{--ec-muted:var(--ec-ink)!important;--ec-line:color-mix(in srgb,var(--ec-ink) 45%,var(--ec-bg))!important}
+.ec-look-light{
+  --ec-bg:#ffffff!important;--ec-ink:#131722!important;--ec-muted:#5b6475!important;--ec-line:#e3e7ee!important;
+  --ec-rise:#08875d!important;--ec-fall:#d1293d!important;--ec-accent:#1768d1!important;color-scheme:light;
+}
+.ec-look-dark{
+  --ec-bg:#0f141c!important;--ec-ink:#e6ebf2!important;--ec-muted:#98a2b3!important;--ec-line:#222a36!important;
+  --ec-rise:#2fcf8f!important;--ec-fall:#ff5d6c!important;--ec-accent:#4a90f5!important;color-scheme:dark;
+}
+.ec-look-light.ec-strong{--ec-muted:#131722!important}
+.ec-look-dark.ec-strong{--ec-muted:#e6ebf2!important}
+.ec-legend{font-size:calc(12px*var(--ec-text,1));line-height:calc(17px*var(--ec-text,1))}
+.ec-lg-name,.ec-lg-big{font-size:calc(13px*var(--ec-text,1))}
+.ec-tip,.ec-source,.ec-note{font-size:calc(12px*var(--ec-text,1))}
+.ec-btn{font-size:calc(12.5px*var(--ec-text,1));height:max(28px,calc(26px*var(--ec-text,1)))}
+.ec-mi,.ec-hint{font-size:calc(13px*var(--ec-text,1))}
+.ec-tbl{font-size:calc(12.5px*var(--ec-text,1))}
+.ec-hint{border-radius:14px;width:max-content;max-width:min(340px,80%);text-align:center}
+.ec-empty{bottom:calc(28px*var(--ec-text,1))}
+
+/* A pressed button is marked by a line too, not by its colour alone (WCAG 1.4.1). */
+.ec-btn[aria-pressed=true]{box-shadow:inset 0 -2px 0 var(--ec-accent)}
+/* Boxes to type or pick in: an outline that is seen. */
+.ec-par input,.ec-fx input[type=text],.ec-fx select,.ec-fx textarea,.ec-mv-in,.ec-lk select,.ec-ls-sp select{border-color:var(--ec-edge)}
+.ec-ind-name{min-height:24px}
+.ec-table:focus-visible{outline:2px solid var(--ec-accent);outline-offset:1px}
+.ec-keys:focus{outline:none}
+/* The line between two panes can be found without a pointer over it, and is easier to take hold of. */
+.ec-sep{height:12px;margin-top:-2px}
+.ec-sep::after{top:5px}
+/* A marker's note can be pointed at and read. */
+.ec-tip{pointer-events:auto}
+
+/* The Appearance dialog. */
+.ec-lk{width:min(340px,calc(100% - 8px));padding:0 14px 14px;max-height:min(600px,86vh)}
+.ec-menu.ec-lk{padding:0 14px 14px}
+.ec-lk-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -14px;padding:8px;padding-inline-start:14px;background:var(--ec-bg);border-bottom:1px solid var(--ec-line)}
+.ec-lk-g{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--ec-line)}
+.ec-lk-h{font:650 11.5px/1.3 var(--ec-font);letter-spacing:.01em;color:var(--ec-muted)}
+.ec-lk-pres{display:grid;gap:4px}
+.ec-lk-pre{
+  display:flex;align-items:center;gap:10px;min-height:34px;padding:4px 10px;margin:0;font:550 13px/1.25 var(--ec-font);text-align:start;
+  color:var(--ec-ink);background:none;border:1px solid var(--ec-line);border-radius:7px;cursor:pointer;
+}
+.ec-lk-pre:hover{background:var(--ec-hover)}
+.ec-lk-pre[aria-pressed=true]{border-color:var(--ec-accent);box-shadow:inset 0 0 0 1px var(--ec-accent);background:var(--ec-press)}
+.ec-lk-pre:focus-visible,.ec-lk input:focus-visible,.ec-lk select:focus-visible,.ec-ls-sp select:focus-visible{outline:2px solid var(--ec-accent);outline-offset:2px}
+.ec-lk-gl{display:inline-flex;gap:5px;flex:none}
+/* A little candle in the pair's colour: the wick is the line behind the body. */
+.ec-lk-c{position:relative;width:9px;height:20px;background:linear-gradient(currentColor,currentColor) 50% 0/1.5px 100% no-repeat}
+.ec-lk-c::after{content:"";position:absolute;left:0;right:0;top:4px;bottom:6px;background:currentColor;border:1.5px solid currentColor;border-radius:1px}
+.ec-lk-c2::after{top:7px;bottom:3px}
+.ec-lk-open::after{background:var(--ec-bg)}
+.ec-lk-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-height:28px}
+.ec-lk-col{display:inline-flex;align-items:center;gap:8px;font:500 13px/1.3 var(--ec-font);cursor:pointer}
+.ec-lk-col input{width:34px;height:28px;padding:2px;margin:0;background:none;border:1px solid var(--ec-edge);border-radius:6px;cursor:pointer}
+.ec-lk-cols{display:inline-flex;gap:8px;margin-inline-start:auto}
+.ec-lk-cols[hidden]{display:none}
+.ec-lk-seg{flex-wrap:wrap}
+.ec-lk-seg button{flex:1 1 auto}
+.ec-lk .ec-seg button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--ec-accent)}
+.ec-lk .ec-fx-chk{min-height:24px}
+.ec-lk-sel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px}
+.ec-lk select,.ec-ls-sp select{
+  max-width:100%;height:30px;padding:0 6px;font:500 13px var(--ec-font);color:var(--ec-ink);background:var(--ec-bg);
+  border:1px solid var(--ec-edge);border-radius:6px;
+}
+.ec-lk-note{margin:0;font:500 12px/1.4 var(--ec-font);color:var(--ec-muted)}
+.ec-lk-note:empty{display:none}
+.ec-lk>.ec-lk-note{padding-top:10px}
+.ec-lk-warn{color:var(--ec-ink);font-weight:600}
+.ec-lk-foot{padding-top:10px}
+.ec-fx-btn:disabled{opacity:.5;cursor:default}
+.ec-fx-btn:focus-visible{outline:2px solid var(--ec-accent);outline-offset:2px}
+.ec-menu.ec-sheet.ec-lk{width:auto;max-width:600px;margin-inline:auto;border-inline-width:1px}
+
+/* The buttons that move a line, a drawing or the view: at the foot of the chart, over the time axis's top edge. */
+.ec-moving{touch-action:none}
+.ec-mv{
+  position:absolute;z-index:21;left:50%;bottom:calc(28px*var(--ec-text,1) + 8px);transform:translateX(-50%);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;width:max-content;max-width:calc(100% - 16px);padding:6px 8px;
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:10px;box-shadow:var(--ec-shadow);touch-action:manipulation;
+}
+.ec-mv-top{bottom:auto;top:8px}
+.ec-mv-t{font:650 12.5px/1.3 var(--ec-font);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-mv-r{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px}
+.ec-mv .ec-btn{color:var(--ec-ink)}
+.ec-mv-in{width:8.5em;height:32px;padding:0 8px;font:600 13px var(--ec-font);font-variant-numeric:tabular-nums;text-align:end;color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-edge);border-radius:6px}
+.ec-mv-in:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0;border-color:transparent}
+.ec-ls-sp{display:inline-flex}
+.ec-narrow .ec-ls-sp select{height:44px}
+@media (pointer:coarse){
+  .ec-mv .ec-fx-btn{min-height:44px}
+  .ec-mv-in{height:44px;font-size:16px}
+  .ec-lk-pre{min-height:44px}
+  .ec-lk .ec-fx-chk{min-height:44px}
+  .ec-lk select,.ec-ls-sp select{height:44px;font-size:16px}
+  .ec-lk-col input{width:48px;height:44px}
+  .ec-credit{min-height:32px}
+  .ec-btn{height:max(44px,calc(26px*var(--ec-text,1)))}
+}
+.ec-lk .ec-seg button:focus-visible{outline-offset:1px}
+
+/* Windows' contrast themes and the like: the system's own colours. Rising candles are then hollow (src/chart-access.js),
+   and what a colour or a shadow marked gets an outline. The canvas reads these same names. */
+@media (forced-colors:active){
+  .ec,.ec-light,.ec-dark,.ec-look-light,.ec-look-dark{
+    --ec-bg:Canvas!important;--ec-ink:CanvasText!important;--ec-muted:CanvasText!important;--ec-line:GrayText!important;
+    --ec-rise:CanvasText!important;--ec-fall:CanvasText!important;--ec-accent:Highlight!important;--ec-edge:CanvasText;
+  }
+  .ec-stage:focus-visible{outline:3px solid Highlight;outline-offset:1px}
+  .ec-btn[aria-pressed=true],.ec-btn[aria-expanded=true],.ec-lk-pre[aria-pressed=true],.ec-mi:focus-visible,.ec-ty-gear:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
+  .ec-sep::after{background:GrayText}
+  .ec-sep:hover::after,.ec-sep:focus-visible::after{background:Highlight}
+  .ec-lk-c,.ec-dbar-sw{forced-color-adjust:none}
+}
+/* ---- round 5: indicators (src/chart-studies.js). Every class starts ecv-. ----
+   The legend's lines become buttons with small actions beside them; the menu of indicators gets a search box, the
+   list of what is on the chart and the reader's set-ups; one settings dialog sits over the chart's top corner (a sheet
+   along the bottom on a phone). Only custom properties for colour, logical properties for sides, so right-to-left
+   pages and both themes need nothing more. */
+.ec-lg-off .ecv-nm{opacity:.6;text-decoration:line-through}
+.ec-lg-tx{color:var(--ec-muted);font-weight:550}
+.ecv-it{position:relative;pointer-events:auto;border-radius:5px}
+.ecv-nm{
+  appearance:none;min-height:24px;margin:0 0 0 -3px;padding:0 3px;font:inherit;font-weight:500;line-height:inherit;color:var(--ec-muted);
+  background:none;border:0;border-radius:4px;cursor:pointer;text-shadow:inherit;
+}
+.ecv-it:hover .ecv-nm,.ecv-nm[aria-expanded=true]{color:var(--ec-ink);background:var(--ec-hover)}
+.ecv-nm:focus-visible{outline:2px solid var(--ec-accent);outline-offset:1px;color:var(--ec-ink)}
+/* The actions beside a name: only where there is a pointer that can hover; touch and the keyboard open the name's menu. */
+.ecv-acts{
+  display:none;position:absolute;left:100%;top:-2px;z-index:6;padding:1px;gap:1px;text-shadow:none;
+  background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:7px;box-shadow:var(--ec-shadow);
+}
+@media (hover:hover) and (pointer:fine){.ecv-it:hover .ecv-acts{display:inline-flex}}
+.ecv-it-end .ecv-acts{left:auto;right:0;top:100%}
+.ecv-mini{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;margin:0;padding:0;
+  color:var(--ec-muted);background:none;border:0;border-radius:5px;cursor:pointer;
+}
+.ecv-mini:hover{color:var(--ec-ink);background:var(--ec-hover)}
+.ecv-mini:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0;color:var(--ec-ink)}
+.ecv-mini .ec-ico{width:15px;height:15px}
+.ecv-restore{
+  position:absolute;z-index:6;top:6px;right:78px;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;
+  font:600 12px/1 var(--ec-font);color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:6px;
+  box-shadow:var(--ec-shadow);cursor:pointer;
+}
+.ecv-restore:hover{background:color-mix(in srgb,var(--ec-ink) 7%,var(--ec-bg))}
+.ecv-restore:focus-visible{outline:2px solid var(--ec-accent);outline-offset:1px}
+.ecv-hint{
+  position:absolute;z-index:7;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);
+  display:flex;align-items:center;gap:10px;padding:7px 12px;font:500 12.5px/1.4 var(--ec-font);color:var(--ec-ink);
+  background:var(--ec-bg);border:1px solid var(--ec-accent);border-radius:8px;box-shadow:var(--ec-shadow);
+}
+.ecv-rowmenu{min-width:200px}
+
+/* The menu of indicators. */
+.ec-menu.ecv-menu{width:min(400px,calc(100% - 8px));max-height:min(580px,84vh);padding-top:0;overflow-x:hidden}
+.ec-menu.ec-sheet.ecv-menu{width:auto;max-height:min(78vh,620px)}
+.ec-sheet.ecv-menu::before{margin-bottom:2px}
+.ecv-menu [hidden]{display:none}
+.ecv-search{position:sticky;top:0;z-index:2;margin:0 -6px 2px;padding:6px;background:var(--ec-bg);border-bottom:1px solid var(--ec-line)}
+.ecv-q{
+  display:block;width:100%;height:32px;margin:0;padding:0 8px;font:500 13px/1 var(--ec-font);color:var(--ec-ink);
+  background:var(--ec-bg);border:1px solid var(--ec-edge);border-radius:6px;
+}
+.ec .ecv-q{width:100%}
+.ecv-q::placeholder{color:var(--ec-muted);opacity:1}
+.ecv-q:focus-visible,.ecv-in:focus-visible,.ecv-sel:focus-visible,.ecv-col:focus-visible,.ecv-btn:focus-visible,.ecv-link:focus-visible,.ecv-chk input:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0;border-color:transparent}
+.ecv-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ecv-on{max-height:206px;overflow:auto}
+.ecv-row{flex-wrap:nowrap;gap:4px;min-height:30px}
+.ecv-sw{flex:none;width:10px;height:10px;margin-inline-end:4px;border-radius:3px;box-shadow:0 0 0 1px var(--ec-line)}
+.ecv-row-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.ecv-dim{color:var(--ec-muted)}
+.ecv-none{margin:0;padding:2px 8px 6px;font:500 12px/1.45 var(--ec-font);color:var(--ec-muted)}
+.ecv-why{margin:4px 0 0;padding:6px 8px 4px;font:500 12px/1.45 var(--ec-font);color:var(--ec-muted);border-top:1px solid var(--ec-line)} /* R6-faults */
+.ec-ind-grp[hidden]+.ec-ind-grp{margin-top:0;border-top:0}
+.ec-ty-why{margin:0;padding:0 8px 4px;font:500 12px/1.4 var(--ec-font);color:var(--ec-muted);box-sizing:border-box;width:0;min-width:100%}
+@media (min-width:760px){.ec-menu.ec-draw-menu{max-width:min(640px,calc(100% - 8px));max-height:min(600px,88vh)}}
+.ec-draw-menu.ec-sheet::before{grid-column:1/-1}
+.ec-draw-menu .ec-ico{flex:none;color:var(--ec-muted)}
+.ec-draw-menu .ec-mi[aria-checked=true] .ec-ico{color:var(--ec-accent)}
+.ec-mi.ecv-off,.ec-mi.ecv-off:hover{color:var(--ec-muted);background:none;cursor:default}
+.ecv-lacks .ecv-row-n{color:var(--ec-muted);text-decoration:line-through}
+.ecv-link{
+  appearance:none;margin:0;padding:2px 5px;font:600 12px/1.4 var(--ec-font);letter-spacing:0;text-transform:none;color:var(--ec-accent);
+  background:none;border:0;border-radius:4px;cursor:pointer;text-align:start;
+}
+.ecv-link:hover{text-decoration:underline;text-underline-offset:2px}
+.ecv-link:disabled{opacity:.45;cursor:default;text-decoration:none}
+.ecv-add .ecv-add-n,.ecv-use .ecv-add-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-sheet .ecv-add .ecv-add-n,.ec-sheet .ecv-use .ecv-add-n{white-space:normal;line-height:1.25} /* on a phone a long name takes a second line */
+.ecv-add .ec-mi-note,.ecv-use .ec-mi-note{flex:none;font-size:12px}
+.ecv-add .ec-ico{flex:none;opacity:.45}
+.ecv-add:hover .ec-ico,.ecv-add:focus-visible .ec-ico{opacity:1;color:var(--ec-accent)}
+.ecv-set{display:flex;align-items:center;gap:2px}
+.ecv-use{flex:1 1 auto;min-width:0}
+.ecv-setform{display:flex;gap:6px;padding:4px 8px 2px}
+.ecv-setform .ecv-q{flex:1 1 auto;min-width:0}
+.ecv-btn{
+  appearance:none;flex:none;height:32px;margin:0;padding:0 12px;font:600 13px/1 var(--ec-font);white-space:nowrap;color:var(--ec-ink);
+  background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:6px;cursor:pointer;
+}
+.ecv-btn:hover{background:var(--ec-hover)}
+.ecv-btn[hidden]{display:none}
+.ecv-sec>.ecv-btn{margin-top:10px}
+.ecv-main{color:var(--ec-bg);background:var(--ec-accent);border-color:var(--ec-accent)}
+.ecv-main:hover{background:color-mix(in srgb,var(--ec-accent) 86%,#000)}
+
+/* The settings dialog. */
+.ecv-dlg{
+  position:absolute;z-index:31;top:44px;right:8px;display:flex;flex-direction:column;width:min(340px,calc(100% - 16px));
+  max-height:calc(100% - 52px);color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);
+  border-radius:var(--ec-radius-l);box-shadow:var(--ec-shadow);
+}
+.ecv-dlg-top{display:flex;align-items:center;gap:8px;padding:8px;padding-inline-start:14px;border-bottom:1px solid var(--ec-line)}
+.ecv-dlg-t{flex:1 1 auto;min-width:0;margin:0;font:650 14px/1.3 var(--ec-font);color:var(--ec-ink)}
+.ecv-dlg-x{width:28px;height:28px}
+.ecv-dlg-body{flex:1 1 auto;min-height:0;overflow:hidden auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:12px 14px}
+.ecv-sec{min-width:0}
+.ecv-h{margin:0 0 8px;font:650 11.5px/1.3 var(--ec-font);letter-spacing:.01em;color:var(--ec-muted)}
+.ecv-h[hidden],.ecv-grid[hidden],.ecv-rules[hidden]{display:none}
+.ecv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.ecv-f{display:grid;gap:3px;align-content:start}
+.ecv-f-wide{grid-column:1/-1}
+.ecv-l{font:600 11.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ecv-in,.ecv-sel{
+  width:100%;min-width:0;height:32px;margin:0;padding:0 8px;font:500 13px/1 var(--ec-font);font-variant-numeric:tabular-nums;color:var(--ec-ink);
+  background:var(--ec-bg);border:1px solid var(--ec-edge);border-radius:6px;
+}
+.ecv-checks{display:grid;gap:7px;margin-top:10px}
+.ecv-grid[hidden]+.ecv-checks{margin-top:0}
+.ecv-chk{display:flex;align-items:center;gap:8px;font:500 13px/1.3 var(--ec-font);cursor:pointer}
+.ecv-chk input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--ec-accent)}
+.ecv-tm{display:flex;align-items:center;gap:2px;min-height:30px;padding-inline-start:8px;border:1px solid var(--ec-line);border-radius:6px}
+.ecv-tm-v{flex:1 1 auto;min-width:0;font:600 13px/1.2 var(--ec-font)}
+.ecv-style{display:grid;gap:10px;margin-top:10px}
+.ecv-style:empty{display:none}
+.ecv-ln{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.ecv-ln-n{flex:1 0 100%;font:600 12px/1.3 var(--ec-font);color:var(--ec-ink)}
+.ecv-col{flex:none;width:36px;height:32px;margin:0;padding:2px;background:var(--ec-bg);border:1px solid var(--ec-edge);border-radius:6px;cursor:pointer}
+.ecv-ln .ecv-sel{flex:1 1 76px;width:auto}
+.ecv-rules{display:grid;gap:6px;margin-top:6px;padding:8px 10px;font:500 12px/1.45 var(--ec-font);color:var(--ec-ink);background:var(--ec-hover);border-radius:6px}
+.ecv-rules p{margin:0}
+.ecv-note{margin:8px 0 0;font:500 12px/1.45 var(--ec-font);color:var(--ec-muted)}
+.ecv-sec>.ecv-link{margin-top:8px;margin-inline-start:-5px}
+.ecv-dlg-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px 10px 10px;border-top:1px solid var(--ec-line)}
+.ecv-dlg-foot .ecv-main{margin-inline-start:auto}
+/* On a phone: a sheet along the bottom of the screen, as the menus are. */
+.ecv-sheet{
+  position:fixed;z-index:2147483002;top:auto;left:0;right:0;bottom:0;width:auto;max-height:72vh;border-radius:16px 16px 0 0;border-width:1px 0 0;
+  padding-bottom:env(safe-area-inset-bottom,0);
+}
+.ecv-sheet .ecv-in,.ecv-sheet .ecv-sel,.ec-sheet .ecv-q{height:44px;font-size:16px}
+.ecv-sheet .ecv-btn,.ec-sheet .ecv-btn{min-height:44px}
+.ecv-sheet .ecv-mini,.ec-sheet .ecv-mini{width:44px;height:44px}
+.ecv-sheet .ecv-col{width:48px;height:44px}
+.ecv-sheet .ecv-chk,.ec-sheet .ecv-chk{min-height:44px}
+.ecv-sheet .ecv-chk input{width:20px;height:20px}
+.ecv-sheet .ecv-link,.ec-sheet .ecv-link{min-width:44px;min-height:44px;padding:8px 6px}
+@media (pointer:coarse){
+  .ecv-mini{width:44px;height:44px}
+  .ecv-btn{min-height:44px}
+  .ecv-in,.ecv-sel,.ecv-q{height:44px;font-size:16px}
+  .ecv-col{width:48px;height:44px}
+  .ecv-link{min-height:44px;padding:6px}
+  /* A name in the legend is a small target for a finger; it is given what room a legend can spare, and the list "On
+     this chart" in the menu of indicators has the same actions at full size. */
+  .ecv-it{min-height:28px;align-items:center}
+  .ecv-nm{padding:5px 6px;margin:0 0 0 -6px}
+  .ecv-restore{height:44px}
+}
+@media (prefers-reduced-motion:no-preference){.ecv-sheet{animation:ec-sheet-in .18s ease-out}}
+@media (forced-colors:active){.ecv-sw{forced-color-adjust:none}}
+/* ---- R5-lab: the free strategy test under the chart (src/chart-lab.js). Every class starts ecb-. ---- */
+.ec-lab-btn[aria-busy=true]{opacity:.6;cursor:progress}
+/* R6-split: a button whose part of the script is still on its way (src/chart-late.js); not for a wait too short to see. */
+.ec-toolbar[aria-busy=true]{cursor:progress}
+.ec-btn[aria-busy=true]{opacity:.55;cursor:progress;transition:opacity .15s .2s}
+.ecb{flex:none;margin:10px 0 0;padding:0;box-shadow:none;border:1px solid var(--ec-line);border-radius:var(--ec-radius);background:var(--ec-bg);color:var(--ec-ink);min-width:0}
+.ecb[hidden],.ecb-main[hidden],.ecb-pane[hidden],.ecb-defs[hidden],.ecb-form[hidden],.ecb [hidden]{display:none}
+.ecb-head{display:flex;align-items:center;gap:8px;padding:8px;padding-inline-start:14px;min-height:44px}
+.ecb-title{margin:0;font:650 14px/1.3 var(--ec-font);letter-spacing:.005em;color:var(--ec-ink)}
+.ecb-free{padding:2px 7px;font:650 10.5px/1.4 var(--ec-font);letter-spacing:.04em;text-transform:uppercase;color:var(--ec-ink);background:color-mix(in srgb,var(--ec-rise) 12%,transparent);border-radius:999px}
+.ecb-status{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:end;font:600 12.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+/* Figures keep their own order in a right-to-left page (+85.68%, not 85.68%+). */
+.ecb-v,.ecb-r,.ecb-status,.ecb-cell,.ecb-px,.ecb-read{unicode-bidi:plaintext}
+/* A figure keeps its own order and still stands under its label in a right-to-left page. */
+[dir=rtl] .ecb-v{text-align:right}
+.ecb-up{color:var(--ec-rise)}
+.ecb-down{color:var(--ec-fall)}
+.ecb-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;color:var(--ec-muted);background:transparent;border:0;border-radius:6px;cursor:pointer}
+.ecb-ic:hover{color:var(--ec-ink);background:var(--ec-hover)}
+.ecb button:focus-visible,.ecb input:focus-visible,.ecb select:focus-visible,.ecb textarea:focus-visible,.ecb-pane:focus-visible,.ecb-cv:focus-visible{outline:2px solid var(--ec-accent);outline-offset:1px}
+.ecb-ic[aria-expanded=true]>.ec-ico{transform:rotate(180deg)}
+.ecb-main{border-top:1px solid var(--ec-line)}
+.ecb-tabs{display:flex;gap:2px;padding:0 8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--ec-line)}
+.ecb-tabs::-webkit-scrollbar{display:none}
+.ecb-tab{flex:none;height:36px;padding:0 10px;margin:0 0 -1px;font:600 12.5px/1 var(--ec-font);color:var(--ec-muted);background:transparent;border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;cursor:pointer;white-space:nowrap}
+.ecb-tab:hover{color:var(--ec-ink)}
+.ecb button.ecb-tab:focus-visible{outline-offset:-2px}
+.ecb-tab[aria-selected=true]{color:var(--ec-accent);border-bottom-color:var(--ec-accent)}
+.ecb-pane{padding:14px;display:grid;gap:12px;min-width:0}
+.ecb-lead{margin:0;font:500 14px/1.5 var(--ec-font);color:var(--ec-ink)}
+.ecb-span{color:var(--ec-muted);font-size:12.5px}
+.ecb-msg{margin:0;padding:7px 10px;font:500 12.5px/1.45 var(--ec-font);border-radius:6px;background:var(--ec-hover)}
+.ecb-msg:empty{display:none}
+.ecb-bad{color:var(--ec-fall);background:color-mix(in srgb,var(--ec-fall) 9%,transparent)}
+.ecb-warn{color:var(--ec-ink);background:color-mix(in srgb,#d98a00 14%,transparent)}
+.ecb-ok{color:var(--ec-ink)}
+.ecb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));margin:0;border:1px solid var(--ec-line);border-radius:var(--ec-radius);overflow:hidden}
+.ecb-tile{display:grid;align-content:start;gap:2px;padding:10px 12px;min-width:0;box-shadow:1px 0 0 var(--ec-line),0 1px 0 var(--ec-line)}
+.ecb-tile dt{font:600 11.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ecb-tile dd{margin:0;min-width:0}
+.ecb-v{font:650 17px/1.25 var(--ec-font);letter-spacing:-.005em;overflow-wrap:anywhere}
+.ecb-n{font:500 11.5px/1.35 var(--ec-font);color:var(--ec-muted)}
+.ecb-more,.ecb-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.ecb-link,.ecb-goto{all:unset;cursor:pointer;font:600 12.5px/1.4 var(--ec-font);color:var(--ec-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.ecb-goto{color:inherit}
+.ecb-link[aria-expanded]::after{content:" \25be"}
+.ecb-link[aria-expanded=true]::after{content:" \25b4"}
+.ecb-defs{display:grid;gap:6px;padding:10px 12px;font:500 12.5px/1.5 var(--ec-font);background:var(--ec-hover);border-radius:6px}
+.ecb-defs p,.ecb-note{margin:0}
+.ecb-note{font:500 12.5px/1.5 var(--ec-font);color:var(--ec-muted);max-width:72ch}
+.ecb-hypo{margin:0;padding:10px 14px;font:500 11.5px/1.45 var(--ec-font);color:var(--ec-muted);border-top:1px solid var(--ec-line)}
+.ecb-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font:600 12px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ecb-k::before{content:"";display:inline-block;width:16px;margin-inline-end:6px;vertical-align:middle;border-top:2px solid var(--ec-accent)}
+.ecb-k-b::before{border-top:2px dashed var(--ec-muted)}
+.ecb-k-d::before{height:8px;border:0;background:color-mix(in srgb,var(--ec-fall) 28%,transparent)}
+.ecb-read{margin:0;min-height:1.4em;font:500 12.5px/1.4 var(--ec-font);color:var(--ec-ink)}
+.ecb-eq{min-width:0}
+.ecb-cv{display:block;max-width:100%;border-radius:6px;cursor:crosshair;touch-action:pan-y}
+.ecb-hint{flex:1 1 auto;font:500 12.5px/1.4 var(--ec-font);color:var(--ec-muted)}
+.ecb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 12px;font:600 13px/1 var(--ec-font);color:var(--ec-ink);background:transparent;border:1px solid var(--ec-line);border-radius:6px;cursor:pointer;white-space:nowrap}
+.ecb-btn:hover{background:var(--ec-hover)}
+.ecb-primary{color:var(--ec-bg);background:var(--ec-accent);border-color:var(--ec-accent)}
+.ecb-primary:hover{background:color-mix(in srgb,var(--ec-accent) 86%,#000)}
+.ecb-all{justify-self:start}
+.ecb-scroll{max-height:340px;overflow:auto;border:1px solid var(--ec-line);border-radius:var(--ec-radius)}
+.ecb-tbl{width:100%;border-collapse:collapse;font:500 12.5px/1.35 var(--ec-font)}
+.ecb-tbl th,.ecb-tbl td{padding:6px 10px;text-align:start;white-space:nowrap;border-bottom:1px solid var(--ec-line)}
+.ecb-tbl thead th{position:sticky;top:0;z-index:1;font-weight:600;font-size:11.5px;color:var(--ec-muted);background:var(--ec-bg)}
+.ecb-tbl tbody th{font-weight:600;color:var(--ec-muted)}
+.ecb-tbl tbody tr:last-child>*{border-bottom:0}
+.ecb-tbl .ecb-r{text-align:end}
+.ecb-row{cursor:pointer}
+.ecb-row:hover{background:var(--ec-hover)}
+.ecb-sel,.ecb-sel:hover{background:var(--ec-press)}
+.ecb-no{min-width:28px;height:24px;padding:0 6px;font:600 12px/1 var(--ec-font);color:var(--ec-accent);background:transparent;border:1px solid var(--ec-line);border-radius:5px;cursor:pointer}
+.ecb-d{display:block;color:var(--ec-ink)}
+.ecb-px{display:block;font-size:11.5px;color:var(--ec-muted)}
+.ecb-sec{display:grid;gap:8px;justify-items:start;min-width:0}
+.ecb-sec+.ecb-sec{padding-top:14px;border-top:1px solid var(--ec-line)}
+.ecb-sec h4{margin:0;font:650 13.5px/1.3 var(--ec-font)}
+.ecb-sec .ecb-scroll,.ecb-sec .ecb-heat,.ecb-sec .ecb-sweep{justify-self:stretch;min-width:0}
+.ecb-sec .ecb-scroll:has(.ecb-split){justify-self:start;max-width:100%}
+.ecb-split{width:auto;min-width:min(100%,420px)}
+.ecb-sweep,.ecb-heat{display:grid;gap:8px}
+.ecb-sw-row,.ecb-rule,.ecb-str-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.ecb-f{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;max-width:100%}
+.ecb-l,.ecb-rl{font:600 11.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ecb input[type=text],.ecb input[type=number],.ecb input[type=date],.ecb select,.ecb textarea{
+  width:100%;min-width:0;margin:0;padding:0 8px;height:32px;font:500 13px/1.3 var(--ec-font);color:var(--ec-ink);
+  background:var(--ec-bg);border:1px solid var(--ec-edge);border-radius:6px;
+}
+.ecb textarea{height:auto;min-height:150px;padding:8px 10px;font:500 12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;tab-size:2;white-space:pre;overflow:auto}
+.ecb-f-s{width:86px}
+.ecb-sw-row select{max-width:min(100%,340px)}
+.ecb-prog{font:500 12.5px/1.4 var(--ec-font);color:var(--ec-muted)}
+.ecb-hm{border-collapse:separate;border-spacing:2px;font:600 12px/1.2 var(--ec-font)}
+.ecb-hm th{padding:2px 6px;font-weight:600;font-size:11.5px;color:var(--ec-muted);text-align:center}
+.ecb-hm td{padding:0;border-radius:5px}
+.ecb-cell{display:block;width:100%;min-width:54px;height:30px;padding:0 6px;font:inherit;color:var(--ec-ink);background:transparent;border:1px solid transparent;border-radius:5px;cursor:pointer;white-space:nowrap}
+.ecb-cell:hover{border-color:var(--ec-muted)}
+.ecb-cell.ecb-on{border-color:var(--ec-ink);box-shadow:inset 0 0 0 1px var(--ec-ink)}
+.ecb-cell:disabled{color:var(--ec-muted);cursor:default}
+.ecb-str-top .ecb-f{flex:1 1 200px}
+.ecb-form{display:grid;gap:10px;padding:12px;background:var(--ec-hover);border-radius:var(--ec-radius);justify-items:start}
+.ecb-rule{align-items:center}
+.ecb-rl{flex:none;min-width:70px;font-size:12.5px;color:var(--ec-ink)}
+.ecb-rb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.ecb .ecb-rb select{width:auto;max-width:100%}
+.ecb .ecb-rb .ecb-n1{width:76px}
+.ecb-chk{display:inline-flex;align-items:center;gap:8px;font:500 13px/1.3 var(--ec-font);cursor:pointer}
+.ecb-chk input{width:16px;height:16px;margin:0;accent-color:var(--ec-accent)}
+.ecb-set{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+.ecb-p-set{justify-items:start}
+.ecb-p-set .ecb-set{justify-self:stretch}
+/* Round 8: in a chart that fills its place the panel takes a share of it (--ecb-h, 42% to begin with; setShare() in
+   src/chart-lab.js), which the line over it changes: dragged, by the arrow keys, or pressed. Folded, it is its heading. */
+.ec-fill .ecb{position:relative;max-height:var(--ecb-h,42%);overflow:auto}
+.ecb-size{display:none}
+.ec-fill .ecb-size{display:block;position:sticky;top:0;z-index:2;height:9px;margin-bottom:-9px;cursor:ns-resize;touch-action:none}
+.ec-fill .ecb-size::after{content:"";position:absolute;top:3px;left:50%;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--ec-line)}
+.ec-fill .ecb-size:hover::after,.ec-fill .ecb-size:focus-visible::after{background:var(--ec-accent)}
+.ec-fill .ecb-size:focus-visible{outline:2px solid var(--ec-accent);outline-offset:-2px}
+@media (pointer:coarse){.ec-fill .ecb-size{height:24px;margin-bottom:-24px}.ec-fill .ecb-size::after{top:5px}}
+.ec-narrow .ecb-pane{padding:12px 10px}
+.ec-narrow .ecb-head{flex-wrap:wrap;gap:4px 8px;padding-inline-start:10px}
+/* On a phone the result stands on a line of its own: beside the title it was cut off in most languages. */
+.ec-narrow .ecb-status{order:9;flex:1 0 100%;padding-inline-end:6px;text-align:start}
+.ec-narrow .ecb-status:empty{flex:0 0 0}
+.ec-narrow .ecb-free{margin-inline-end:auto}
+[dir=rtl] .ec-narrow .ecb-status{text-align:right}
+.ec-narrow .ecb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ec-narrow .ecb-v{font-size:15.5px}
+.ec-narrow .ecb-tbl th,.ec-narrow .ecb-tbl td{padding:6px 7px}
+.ec-narrow .ecb-tbl .ecb-opt{display:none}
+.ecb-tbl .ecb-wrap{white-space:normal;min-width:92px}
+@media (pointer:coarse){
+  .ecb-ic{width:44px;height:44px}
+  .ecb-tab{height:44px;padding:0 12px}
+  .ecb-btn,.ecb-cell{min-height:44px}
+  .ecb-no{min-width:44px;height:44px}
+  .ecb input[type=text],.ecb input[type=number],.ecb input[type=date],.ecb select{height:44px;font-size:16px}
+  .ecb textarea{font-size:16px}
+  .ecb-link{min-height:44px;padding:8px 0}
+  .ecb-chk{min-height:44px}
+}
+/* ---- round 5 (Dec 2026): the Share window (src/chart-share.js) ----
+   Over the page and centred; on a phone a sheet that fills the screen's foot. The picture beside the link where there is
+   room, over it where there is not. .ec-shr-off holds the chart a picture is drawn from: laid out, never seen. */
+.ec-shr-off{position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none}
+.ec-shr{
+  position:fixed;inset:0;z-index:2147483003;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(10,15,25,.45);overflow:auto;overscroll-behavior:contain;
+}
+.ec-dark .ec-shr{background:rgba(0,0,0,.6)}
+.ec-shr-box{
+  display:flex;flex-direction:column;gap:12px;width:min(860px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:16px 18px 14px;
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:var(--ec-radius-l);box-shadow:var(--ec-shadow);
+  font:500 13px/1.45 var(--ec-font);text-align:start;
+}
+.ec-shr-hd{display:flex;align-items:center;gap:12px;margin-inline-end:-8px}
+.ec-shr-title{flex:1 1 auto;font:650 14px/1.3 var(--ec-font)}
+.ec-shr-x{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:-4px 0;color:var(--ec-muted);
+  background:none;border:0;border-radius:6px;cursor:pointer;font-size:20px;line-height:1;
+}
+.ec-shr-x:hover{color:var(--ec-ink);background:var(--ec-hover)}
+.ec-shr-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px 22px;align-items:start}
+.ec-shr-pic{order:-1;display:grid;gap:10px;min-width:0}
+.ec-shr-side{display:grid;gap:14px;min-width:0}
+.ec-shr-part{display:grid;gap:6px;min-width:0}
+.ec-shr-part[hidden]{display:none}
+.ec-shr-h{font:650 11.5px/1.3 var(--ec-font);letter-spacing:.01em;color:var(--ec-muted)}
+.ec-shr-cv{display:flex;align-items:center;justify-content:center;min-height:190px;border-radius:10px;background:var(--ec-hover)}
+.ec-shr-cv[aria-busy=true] .ec-shr-img{opacity:.45}
+.ec-shr-img{display:block;max-width:100%;max-height:min(380px,48vh);border:1px solid var(--ec-line);border-radius:8px}
+.ec-shr-opts{display:flex;flex-wrap:wrap;gap:8px 10px}
+.ec-shr-seg{flex:1 1 130px}
+.ec-shr-opts .ec-shr-seg:first-child{flex-basis:225px}
+.ec-shr-box>.ec-shr-seg{align-self:flex-start;flex:none;min-width:240px}
+.ec-shr-row{display:flex;gap:8px;min-width:0}
+.ec-shr-in{
+  flex:1 1 auto;min-width:0;height:32px;padding:0 8px;font:500 13px var(--ec-font);text-overflow:ellipsis;
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-edge);border-radius:6px;
+}
+.ec-shr-btn{
+  flex:0 0 auto;min-height:32px;padding:0 12px;font:600 13px/1.2 var(--ec-font);white-space:nowrap;
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:6px;cursor:pointer;
+}
+.ec-shr-btn:hover{background:var(--ec-hover)}
+.ec-shr-btn:disabled{opacity:.5;cursor:default}
+.ec-shr-acts .ec-shr-btn{flex:1 1 0;min-width:0;padding-block:6px;white-space:normal}
+/* Long words (Hungarian, Russian): each choice takes the room its words need. */
+.ec-shr-seg button{flex:1 1 auto}
+.ec-shr-main{color:var(--ec-bg);background:var(--ec-accent);border-color:var(--ec-accent)}
+.ec-shr-main:hover{background:color-mix(in srgb,var(--ec-accent) 86%,#000)}
+.ec-shr-done,.ec-shr-done:hover{color:var(--ec-bg);background:var(--ec-rise);border-color:var(--ec-rise)}
+.ec-shr-box button:focus-visible,.ec-shr-box a:focus-visible,.ec-shr-box input:focus-visible{outline:2px solid var(--ec-accent);outline-offset:2px}
+.ec-shr-note{margin:0;font-size:12px;line-height:1.45;color:var(--ec-muted)}
+.ec-shr-chk{display:flex;align-items:center;gap:9px;min-height:24px;cursor:pointer}
+.ec-shr-chk input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--ec-accent)}
+/* The places as in the window of the site's pages (.sh-g in app.css): a round mark over its name, four in a row. */
+.ec-shr-posts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px;margin:0;padding:0;list-style:none}
+.ec-shr-posts li{margin:0;padding:0}
+.ec-shr-post{
+  display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px;font:600 12px/1.2 var(--ec-font);
+  color:var(--ec-ink);text-align:center;text-decoration:none;border-radius:8px;
+}
+.ec-shr-post:hover{color:var(--ec-ink);background:var(--ec-hover);text-decoration:none}
+.ec-shr-mk{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1px var(--ec-line)}
+.ec-shr-mk svg{width:20px;height:20px;fill:#fff}
+/* What the window says stays in sight however far it is scrolled. */
+.ec-shr-status:not(:empty){position:sticky;bottom:0;margin:0 -4px;padding:6px 4px;background:var(--ec-bg)}
+.ec-shr-status{min-height:1.45em;margin:0;font-size:12.5px;color:var(--ec-ink)}
+@media (max-width:720px){
+  .ec-shr{align-items:flex-end;padding:0}
+  .ec-shr-box{width:100%;max-height:94%;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));border-width:1px 0 0;border-radius:16px 16px 0 0}
+  .ec-shr-body{grid-template-columns:minmax(0,1fr)}
+  .ec-shr-pic{order:0}
+  .ec-shr-cv{min-height:150px}
+  .ec-shr-img{max-height:38vh}
+}
+@media (pointer:coarse){
+  .ec-shr-x{width:44px;height:44px;margin:-8px 0}
+  .ec-shr-btn,.ec-shr-in{min-height:44px;font-size:14px}
+  .ec-shr-in{font-size:16px}
+  .ec-shr-first{flex:none;min-height:50px;font-size:16px}
+  .ec-shr-chk{min-height:44px}
+}
+
+/* ---- round 5: every list to pick from looks the same, in every browser ---- */
+.ec select{
+  -webkit-appearance:none;appearance:none;padding-block:0;padding-inline:8px 22px;font-weight:500;border-radius:6px;cursor:pointer;
+  background-color:var(--ec-bg);
+  background-image:linear-gradient(45deg,transparent 50%,var(--ec-muted) 50%),linear-gradient(135deg,var(--ec-muted) 50%,transparent 50%);
+  background-position:calc(100% - 13px) 50%,calc(100% - 9px) 50%;background-size:4px 4px,4px 4px;background-repeat:no-repeat;
+}
+.ec select:hover{background-color:color-mix(in srgb,var(--ec-ink) 5%,var(--ec-bg))}
+.ec select option{color:var(--ec-ink);background:var(--ec-bg)}
+[dir=rtl] .ec select{background-position:9px 50%,13px 50%}
+
+/* ---- R6-events: the card of a mark on a share's chart (src/chart-events.js) ---- */
+.ec-stage.ec-evt-on{cursor:pointer}
+.ec-evt{width:max-content;max-width:min(270px,calc(100% - 12px));box-sizing:border-box;z-index:6}
+.ec-evt .ec-tip-kv{align-items:baseline}
+.ec-evt .ec-tip-v{text-align:end;font-variant-numeric:tabular-nums}
+.ec-evt-k{
+  flex:none;min-width:16px;padding:0 3px;box-sizing:border-box;border:1px solid var(--ec-edge,var(--ec-line));border-radius:4px;
+  font-size:10px;line-height:14px;font-weight:700;text-align:center;color:var(--ec-muted);
+}
+.ec-evt-line{height:1px;margin:7px 0;background:var(--ec-line)}
+.ec-evt-item+.ec-evt-item{margin-top:5px}
+.ec-tbl .ec-evt-td{white-space:normal;min-width:150px;text-align:start}
+/* R6-alerts: free alerts set from the chart (src/chart-alerts.js). The window is the indicators' settings dialog
+   (.ecv-dlg); these are its own parts, the bells and the small bar that asks. */
+.eca-dlg .ecv-grid{grid-template-columns:minmax(0,1fr)}
+.eca-float{position:fixed;z-index:2147483002;inset:0;margin:auto;width:min(360px,calc(100vw - 24px));height:fit-content;max-height:min(620px,calc(100vh - 32px))}
+.eca-on{margin:0 0 10px;font:650 13px/1.35 var(--ec-font);color:var(--ec-ink);overflow-wrap:anywhere}
+.eca-msg{margin:8px 0 0;padding:7px 9px;font:600 12.5px/1.4 var(--ec-font);color:var(--ec-fall);background:color-mix(in srgb,var(--ec-fall) 9%,transparent);border-radius:6px}
+.eca-msg[hidden],.eca-bell[hidden],.eca-dbell[hidden]{display:none}
+.eca-warn{padding:7px 9px;color:var(--ec-ink);background:color-mix(in srgb,var(--ec-accent) 9%,transparent);border-radius:6px}
+.eca-free{color:var(--ec-ink)}
+.eca-move{margin-top:8px}
+.eca-dlg .ecv-link{min-height:24px}
+.eca-foot{justify-content:flex-end}
+.eca-foot .eca-all{margin-inline-end:auto}
+.eca-foot .ecv-main{margin-inline-start:0}
+.eca-a{display:inline-flex;align-items:center;text-decoration:none}
+.eca-rm:hover{color:var(--ec-fall)}
+.eca-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.eca-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--ec-line)}
+.eca-row:first-child{border-top:0;padding-top:0}
+.eca-what{font:600 13px/1.35 var(--ec-font);color:var(--ec-ink);overflow-wrap:anywhere}
+.eca-st{font:600 11.5px/1.3 var(--ec-font);color:var(--ec-muted);text-align:end}
+.eca-note{grid-column:1/-1;font:500 12px/1.35 var(--ec-font);color:var(--ec-muted);overflow-wrap:anywhere}
+.eca-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 10px;margin-inline-start:-5px}
+.eca-row-off .eca-what{color:var(--ec-muted)}
+.eca-pick{text-align:start}
+.eca-bells{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.eca-bell{
+  appearance:none;position:absolute;display:grid;place-items:center;width:24px;height:24px;margin:-12px 0 0 -12px;padding:0;pointer-events:auto;
+  color:var(--ec-bg);background:var(--ec-accent);border:1.5px solid var(--ec-bg);border-radius:50%;cursor:pointer;
+  box-shadow:0 1px 4px rgba(10,20,40,.28);
+}
+.eca-bell .ec-ico{width:14px;height:14px}
+.eca-bell:hover{background:color-mix(in srgb,var(--ec-accent) 84%,#000)}
+.eca-bell:focus-visible,.eca-lbell:focus-visible{outline:2px solid var(--ec-accent);outline-offset:2px}
+.eca-bell-off{color:var(--ec-accent);background:var(--ec-bg);border:1.5px dashed var(--ec-accent)}
+.eca-bell-off:hover{background:var(--ec-press)}
+.eca-lbell{color:var(--ec-accent);pointer-events:auto}
+.eca-fx{margin-inline-start:auto}
+.eca-ask{
+  position:absolute;z-index:30;top:8px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;
+  width:max-content;max-width:calc(100% - 24px);padding:8px 10px;color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);
+  border-radius:var(--ec-radius);box-shadow:var(--ec-shadow);
+}
+.eca-ask-t{flex:1 1 180px;min-width:0;font:600 12.5px/1.35 var(--ec-font)}
+@media (pointer:coarse){
+  .eca-bell{width:44px;height:44px;margin:-22px 0 0 -22px;background:none;border:0;box-shadow:none}
+  .eca-bell .ec-ico{box-sizing:content-box;width:16px;height:16px;padding:5px;color:var(--ec-bg);background:var(--ec-accent);border:1.5px solid var(--ec-bg);border-radius:50%;box-shadow:0 1px 4px rgba(10,20,40,.28)}
+  .eca-bell-off .ec-ico{color:var(--ec-accent);background:var(--ec-bg);border:1.5px dashed var(--ec-accent)}
+  .eca-lbell{width:44px;height:44px}
+  .eca-ask .ecv-btn{min-height:44px}
+  .eca-dlg .eca-all,.eca-dlg .eca-row .ecv-link,.eca-dlg .eca-a{min-height:44px}
+}
+@media (forced-colors:active){.eca-bell,.eca-bell .ec-ico{forced-color-adjust:none}}
+.ecv-sheet.eca-dlg .eca-all,.ecv-sheet.eca-dlg .eca-row .ecv-link,.ecv-sheet.eca-dlg .eca-a{min-height:44px}
+/* end of R6-alerts */
+/* ---- R6-words: "Describe it", plain words to a chart (src/chart-say.js, src/chart-say-door.js) ---- */
+.ecs-entry{display:grid;gap:2px;height:auto;min-height:44px;padding:8px 10px;margin-block-end:6px;text-align:start;white-space:normal;
+  border:1px solid color-mix(in srgb,var(--ec-accent) 35%,var(--ec-line));border-radius:8px;background:var(--ec-press)}
+.ecs-entry-n{font:650 13.5px/1.3 var(--ec-font);color:var(--ec-accent)}
+.ecs-entry-t{font:500 12px/1.35 var(--ec-font);color:var(--ec-muted)}
+.ec-menu.ecs-on{width:min(480px,calc(100% - 8px));max-height:min(640px,88vh)}
+.ecs{display:grid;gap:8px;padding:2px;min-width:0}
+.ecs-top{display:flex;align-items:center;gap:8px}
+.ecs-top .ecs-back{width:auto;flex:none;color:var(--ec-accent)}
+.ecs-title{flex:1 1 auto;font:650 14px/1.3 var(--ec-font);color:var(--ec-ink)}
+.ecs-top .ecs-back~.ecs-title{text-align:end}
+.ecs-free{flex:none;padding:1px 7px;font:650 11px/1.5 var(--ec-font);color:var(--ec-rise);border:1px solid currentColor;border-radius:999px}
+.ecs-l{font:600 11.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ecs input.ecs-in,.ecs textarea{width:100%;box-sizing:border-box;padding:5px 9px;font:500 14px/1.35 var(--ec-font);
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:6px}
+.ecs input.ecs-in{height:38px;padding-block:0;border-color:color-mix(in srgb,var(--ec-accent) 45%,var(--ec-line))}
+.ecs textarea{min-height:64px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;tab-size:2;
+  font:500 12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.ecs input:focus-visible,.ecs textarea:focus-visible,.ecs button:focus-visible,.ecs a:focus-visible,.ecs-open:focus-visible{outline:2px solid var(--ec-accent);outline-offset:0;border-color:transparent}
+.ecs-mark{padding:4px 9px;font:500 13px/1.5 var(--ec-font);color:var(--ec-muted);overflow-wrap:anywhere;white-space:pre-wrap}
+.ecs-m{color:var(--ec-ink);background:color-mix(in srgb,var(--ec-fall) 16%,transparent);border-block-end:2px solid var(--ec-fall);border-radius:2px;padding:0 1px}
+.ecs-sh{font:600 11.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ecs-sug{display:grid;gap:2px}
+.ecs-sug:empty,.ecs-out:empty{display:none}
+.ecs-opt{display:block;width:100%;min-height:30px;padding:5px 9px;text-align:start;font:500 13px/1.35 var(--ec-font);color:var(--ec-ink);
+  background:transparent;border:0;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
+.ecs-opt:hover,.ecs-opt[aria-selected=true]{background:var(--ec-hover)}
+.ecs-opt[aria-selected=true]{box-shadow:inset 0 0 0 2px var(--ec-accent)}
+.ecs-out{display:grid;gap:4px;padding:8px 10px;border-radius:8px;background:var(--ec-hover)}
+.ecs-out p{margin:0;font:500 13px/1.45 var(--ec-font);color:var(--ec-ink);overflow-wrap:anywhere}
+.ecs-out .ecs-rh{font:600 11.5px/1.3 var(--ec-font);color:var(--ec-muted)}
+.ecs-out .ecs-said{font-weight:600}
+.ecs-out .ecs-note,.ecs-out .ecs-pv{font-size:12px;color:var(--ec-muted)}
+.ecs-out .ecs-bad{color:var(--ec-fall);font-weight:600}
+.ecs-out .ecs-no{font-weight:600}
+.ecs-alt{margin-inline-start:6px;min-height:24px;padding:1px 8px;font:600 12px/1.4 var(--ec-font);color:var(--ec-accent);
+  background:var(--ec-bg);border:1px solid color-mix(in srgb,var(--ec-accent) 40%,var(--ec-line));border-radius:999px;cursor:pointer}
+.ecs-code{display:grid;gap:3px}
+.ecs-code[hidden],.ecs-err[hidden],.ecs-mark[hidden],.ecs-sh[hidden],.ecs-btn[hidden],.ecs-hold[hidden]{display:none}
+.ecs-err{padding:6px 8px;font:600 12.5px/1.4 var(--ec-font);color:var(--ec-fall);border-radius:6px;background:var(--ec-hover)}
+.ecs-bar{display:flex;flex-wrap:wrap;gap:8px}
+.ecs-btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 14px;font:600 13px/1.3 var(--ec-font);
+  color:var(--ec-ink);background:var(--ec-bg);border:1px solid var(--ec-line);border-radius:6px;cursor:pointer;text-decoration:none}
+.ecs-btn.ecs-primary{color:#fff;background:var(--ec-accent);border-color:var(--ec-accent)}
+.ecs-foot{margin:0;font:500 11.5px/1.4 var(--ec-font);color:var(--ec-muted)}
+.ecs-door{display:grid;gap:6px;min-width:0}
+.ecs-open{justify-self:start;min-height:28px;padding:3px 10px;font:600 12.5px/1.3 var(--ec-font);color:var(--ec-accent);
+  background:var(--ec-press);border:1px solid color-mix(in srgb,var(--ec-accent) 35%,var(--ec-line));border-radius:999px;cursor:pointer}
+.ecs-hold{padding:8px;border:1px solid var(--ec-line);border-radius:8px}
+.ec-sheet .ecs input.ecs-in{height:44px;font-size:16px}
+.ec-sheet .ecs textarea{font-size:16px}
+.ec-sheet .ecs-opt,.ec-sheet .ecs-btn,.ec-sheet .ecs-alt,.ec-sheet .ecs-entry{min-height:44px}
+@media (pointer:coarse){
+  .ecs-opt,.ecs-btn,.ecs-open,.ecs-alt{min-height:44px}
+  .ecs input.ecs-in{height:44px;font-size:16px}
+  .ecs textarea{font-size:16px}
+}
+/* Quick intervals (round 8; src/chart-quick.js): the box for a typed interval over the top of the plot, the stars of the
+   Interval menu (a choice and its star in one row), and the favourites' buttons after the Interval menu. */
+.ecq-box{position:absolute;z-index:8;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:calc(100% - 16px);padding:8px 10px;border:1px solid var(--ec-line);border-radius:8px;background:var(--ec-bg);box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:calc(13px*var(--ec-text,1));color:var(--ec-ink)}
+.ecq-box .ecq-in{box-sizing:border-box;width:5.5em;height:30px;padding:0 8px;border:1px solid var(--ec-muted);border-radius:6px;background:var(--ec-bg);color:var(--ec-ink);font:inherit;font-weight:650;font-variant-numeric:tabular-nums;text-transform:uppercase}
+.ecq-box .ecq-in:focus-visible{outline:2px solid var(--ec-accent);outline-offset:1px}
+.ecq-out{min-width:6em;max-width:19em;line-height:1.3}
+.ecq-out:empty{display:none}
+.ecq-g{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.ecq-star{all:unset;box-sizing:border-box;display:grid;place-items:center;width:30px;height:30px;border-radius:6px;color:var(--ec-muted);cursor:pointer}
+.ecq-star .ec-ico{width:15px;height:15px}
+.ecq-star:hover{background:var(--ec-hover);color:var(--ec-ink)}
+.ecq-star:focus-visible{outline:2px solid var(--ec-ink);outline-offset:-2px}
+.ecq-star[aria-checked=true]{color:var(--ec-accent)}
+.ecq-star[aria-checked=true] .ec-ico path{fill:currentColor}
+.ec-btn.ecq-fav{padding:0 6px;font-variant-numeric:tabular-nums}
+.ec-narrow .ec-toolbar .ec-menu-btn{padding-inline:5px}
+@media (pointer:coarse){.ecq-star{width:44px;height:44px}.ecq-box .ecq-in{height:44px;font-size:16px}}
