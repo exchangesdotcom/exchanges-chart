@@ -1,0 +1,15 @@
+{
+  "name": "exchanges-chart-source",
+  "version": "1.14.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "The source of the Exchanges.com free chart library and the script that builds it. The package to install is exchanges-chart.",
+  "scripts": {
+    "build": "node build/build.mjs",
+    "check": "node build/build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

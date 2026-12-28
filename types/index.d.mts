@@ -1,4 +1,4 @@
-// Types of exchanges-chart 1.13.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.14.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
@@ -562,9 +562,9 @@ declare namespace ExchangesChart {
     css?: boolean;
     /** The nonce of your Content Security Policy for the stylesheet the library puts in the page. */
     nonce?: string;
-    /** A business licence's key, which lets brand show. The mark "Charts by Exchanges.com" always stays. */
+    /** Not needed any more: until 1.13.0 brand showed only with a key. Still accepted, so that a page written for it goes on working. */
     licenceKey?: string;
-    /** Your own name in the chart's corner, above "Charts by Exchanges.com"; shown only with a valid licence key. */
+    /** Your own name in the chart's corner, above "Charts by Exchanges.com", which always stays. Up to 60 characters of plain text; href an http(s) address or a path of your site. Free for everybody since 1.14.0. */
     brand?: { text: string; href?: string };
     /** Another name for brand. */
     credit?: { text: string; href?: string };

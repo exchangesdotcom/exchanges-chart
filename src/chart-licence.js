@@ -9,6 +9,10 @@
 // What is decided and what is not (Dec 18 2026): the owner has not decided prices, terms or how the licence is sold.
 // This file is only the technical check; it holds no price, no terms and no payment.
 //
+// Since 1.14.0 (29 December 2026) the check unlocks nothing: the library is open source, and a page's own name above the
+// mark (options.brand) is free for everybody. The engine still checks a key that a page hands in and reports the answer
+// (handle.licence(), the "licence" event), so that a page written for it goes on working. No key was ever issued.
+//
 // ---- the key ----
 // A licence key is one line of text:
 //   ECL1.<payload>.<signature>

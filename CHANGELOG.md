@@ -4,6 +4,19 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.14.0 (December 2026)
+
+**Your own name on the chart, free for everybody, and a build that anybody can run.**
+
+- **`brand` needs no key.** `brand: { text: "Your Brand", href: "https://www.example.com/" }` puts your name in the chart's corner, above the mark
+  "Charts by Exchanges.com", and in the pictures the chart saves. Until 1.13.0 it showed only with a business licence's key, and no key was ever
+  issued. `licenceKey` is still accepted, so that a page written for it goes on working; it is needed for nothing. The mark stays, as before.
+- **The build is public.** The repository <https://github.com/exchangesdotcom/exchanges-chart> now holds the script that makes the library's files
+  from its source: `npm install`, then `node build/build.mjs`. With `--check` it compares each file it made with the released one, and every file
+  of this version comes out the same, byte for byte. `exchanges-chart.source.json` holds the build's own scripts too, and names the stylesheets
+  as that repository has them.
+- Nothing else changes: every chart, option and file works as in 1.13.0.
+
 ## 1.13.0 (December 2026)
 
 **The library is open source.** From this version on it comes under the Apache License 2.0, and its source is public:

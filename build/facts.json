@@ -1,0 +1,31 @@
+{
+ "esbuild": "0.28.2",
+ "enginePlugins": [
+  "chart-drawings2.js",
+  "chart-types.js",
+  "chart-studies.js",
+  "chart-access.js",
+  "chart-share.js",
+  "chart-fast.js"
+ ],
+ "leftOut": {
+  "series-view.js": [
+   "hsCredit",
+   "hsAsset",
+   "hsSeries",
+   "hsSplit",
+   "hsOther",
+   "hsJoin",
+   "hsCut",
+   "hsAlign",
+   "hsPair",
+   "hsReturns",
+   "hsLogReturns",
+   "hsVol",
+   "hsMaxDrawdown",
+   "hsCorr",
+   "hsResample",
+   "hsRebase"
+  ]
+ }
+}

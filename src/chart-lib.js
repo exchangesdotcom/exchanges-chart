@@ -27,7 +27,7 @@
 //   5  themes: "light", "dark", "auto" or brand tokens (background, text, muted, grid, up, down, accent, font), set as
 //      the engine's --ec-* properties on the chart, which its canvas reads too
 //   6  the mark "Charts by Exchanges.com" (src/chart-mark.js), a link home in a corner of every chart, which nothing takes
-//      away; a business licence (licenceKey, src/chart-licence.js) adds the business's own name above it
+//      away; brand adds the page's own name above it, for everybody since 1.14.0 (licenceKey is kept and needed for nothing)
 //   7  a made-up random-walk datafeed (randomWalkFeed) for trying the library without data; never real prices
 //   8  (1.1) the developer's extension points of src/chart-ext.js, passed on by every chart: addSeries, addPane, attach
 //      (primitives), getPriceRange and setPriceRange, the events "click", "scale" and "drawing", and
@@ -51,7 +51,7 @@ import { ecuFeeds } from "./chart-feeds.js";
 
 // The version, as semantic versioning has it: a fix raises the third number, an addition the second, and a change that
 // would break a page's code the first (and the folder: /lib/v2/). scripts/build.mjs reads this line.
-var ECL_VERSION = "1.13.0";
+var ECL_VERSION = "1.14.0";
 // The library's stylesheet (public/chart.css and src/chart-lib.css), handed in by the build (eclUseCss); injected once
 // per page into <head> unless the page asks not to (options.css false) because it links /lib/v1/exchanges-chart.css.
 var eclCss = "";
@@ -377,7 +377,7 @@ function eclCreate(target, options) {
 
   // ---- the mark and the licence ----
   // "Charts by Exchanges.com" is the engine's own (src/chart-mark.js): a link home on every site, which no option and no
-  // key takes away. A business licence (licenceKey) adds the business's own name above it: brand, or its other name credit.
+  // key takes away. brand, or its other name credit, adds the page's own name above it; since 1.14.0 without a licenceKey.
   eo.licence = options.licenceKey;
   eo.brand = options.brand || options.credit || null;
 

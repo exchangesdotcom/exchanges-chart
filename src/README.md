@@ -1,16 +1,35 @@
-# The source of ExchangesChart 1.13.0
+# The source of ExchangesChart 1.14.0
 
-Every file that the released files of version 1.13.0 are made from, each as the build read it. They are plain ES5 scripts with `import` and
-`export` lines, four stylesheets and three small wrappers. There are no dependencies. Licence: the Apache License 2.0
+Every file that the released files of version 1.14.0 are made from, each as the build read it. They are plain ES5 scripts with `import` and
+`export` lines, four stylesheets, the TypeScript types and three small wrappers. The library has no dependencies. Licence: the Apache License 2.0
 ([`LICENSE.txt`](../LICENSE.txt), [`NOTICE.txt`](../NOTICE.txt)).
+
+## Building it
+
+The script that joins the files is in [`build/`](../build). It needs Node.js 18 or newer and one tool, esbuild, which makes the small files. In
+the repository's top folder:
+
+```sh
+npm install
+node build/build.mjs --check
+```
+
+That makes every file of the library in `dist/` and compares each with the released one, whose fingerprints are in
+[`integrity.json`](../integrity.json). From these files as they are, every file comes out the same, byte for byte. Without `--check` it only
+makes them: after a change of yours they differ from the released ones, as they should.
+
+- [`build/build.mjs`](../build/build.mjs) reads the files here and writes `dist/`. [`build/lib-build.mjs`](../build/lib-build.mjs) does the
+  joining, and is the very file that exchanges.com builds the library with. [`build/lib-pack.mjs`](../build/lib-pack.mjs) writes
+  `integrity.json`, and [`build/facts.json`](../build/facts.json) holds what the build must be told.
+- [`package.json`](../package.json) names esbuild in version 0.28.2, the one the released files were made with. Another version may write the
+  small files otherwise.
+- [`words/`](../words) holds the chart's words in the other languages. They come from the translations of exchanges.com and are no source of
+  this repository's: the build passes them on as they are.
 
 ## The files
 
 | File | Goes into |
 |---|---|
-| [`chart.css`](chart.css) | `exchanges-chart.css`, and the page itself |
-| [`chart3d.css`](chart3d.css) | `exchanges-chart.css`, and the page itself |
-| [`charttrade.css`](charttrade.css) | `exchanges-chart.css`, and the page itself |
 | [`chart-3d.js`](chart-3d.js) | the file `exchanges-chart.3d`, which no build holds |
 | [`chart-access.js`](chart-access.js) | the whole library and the core |
 | [`chart-drawings2.js`](chart-drawings2.js) | the whole library; the file `exchanges-chart.drawings` |
@@ -26,6 +45,7 @@ Every file that the released files of version 1.13.0 are made from, each as the 
 | [`chart-lib-react.mjs`](chart-lib-react.mjs) | `exchanges-chart-react.mjs`, as it is |
 | [`chart-lib-vue.mjs`](chart-lib-vue.mjs) | `exchanges-chart-vue.mjs`, as it is |
 | [`chart-lib.css`](chart-lib.css) | `exchanges-chart.css`, and the page itself |
+| [`chart-lib.d.ts`](chart-lib.d.ts) | `exchanges-chart.d.ts`, as it is |
 | [`chart-lib.js`](chart-lib.js) | the whole library and the core |
 | [`chart-licence.js`](chart-licence.js) | the whole library and the core |
 | [`chart-mark.js`](chart-mark.js) | the whole library and the core |
@@ -36,6 +56,9 @@ Every file that the released files of version 1.13.0 are made from, each as the 
 | [`chart-types.js`](chart-types.js) | the whole library; the file `exchanges-chart.types` |
 | [`chart-view3d-door.js`](chart-view3d-door.js) | the file `exchanges-chart.3d`, which no build holds |
 | [`chart-view3d.js`](chart-view3d.js) | the file `exchanges-chart.3d`, which no build holds |
+| [`chart.css`](chart.css) | `exchanges-chart.css`, and the page itself |
+| [`chart3d.css`](chart3d.css) | `exchanges-chart.css`, and the page itself |
+| [`charttrade.css`](charttrade.css) | `exchanges-chart.css`, and the page itself |
 | [`series-view.js`](series-view.js) | the whole library and the core |
 
 The head of each file says what it does. `chart-lib.js` is the library a page calls; `chart-engine.js` is the chart itself.
@@ -59,11 +82,11 @@ The head of each file says what it does. `chart-lib.js` is the library a page ca
 The second line of each readable released file (`exchanges-chart.js`, the `.mjs` files) names the files it was made from, and
 `exchanges-chart.source.json` beside them holds the same source with this description of the build as data.
 
-## What is not here yet
+## Where it is written
 
-The script that does the joining. The library is written in the repository of exchanges.com, which holds the whole site and is not public,
-and its build is part of the site's. Comments here name files of that repository (`scripts/build.mjs`, `docs/areas/...`, `public/...`,
-`test/...`); they are not in this one. To use a changed file today, make the change in the readable released file that holds it.
+The library is written in the repository of exchanges.com, which holds the whole site and is not public. Comments here name files of that
+repository (`scripts/build.mjs`, `docs/areas/...`, `public/...`, `test/...`). Of those only the build's own are in this one:
+`scripts/lib-standalone.mjs` there is `build/build.mjs` here, and `scripts/lib-build.mjs` and `scripts/lib-pack.mjs` are in `build/` by their names.
 
-This folder is written by a program at each release, so a change proposed here cannot be taken over as it is.
+These folders are written by a program at each release, so a change proposed here cannot be taken over as it is.
 [An issue](https://github.com/exchangesdotcom/exchanges-chart/issues/new/choose) is the better way.

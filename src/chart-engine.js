@@ -68,9 +68,9 @@
 import { hsSMA, hsEMA, hsRSI, hsMACD, hsBoll, hsDonchian, hsATR, hsROC, hsWMA, hsHMA, hsVWMA, hsKeltner, hsSAR, hsIchimoku, hsSupertrend, hsLinReg, hsStoch, hsStochRSI, hsCCI, hsWillR, hsADX, hsOBV, hsMom, hsMFI, hsCMF, hsAO, hsTRIX, hsRMA, hsStdev, hsSource, hsMA, hsDEMA, hsTEMA, hsKAMA, hsALMA, hsMcGinley, hsPctB, hsBBW, hsHistVol, hsAroon, hsVortex, hsChop, hsDPO, hsPPO, hsTSI, hsUO, hsConnorsRSI, hsFisher, hsCoppock, hsKST, hsElderRay, hsForce, hsEOM, hsADL, hsChaikinOsc, hsKlinger, hsPVT, hsRelVol, hsVWAP, hsVolProfile, hsPivots, hsHiLoSpan, hsFractals, hsZigZag, hsChandelier, hsCandles, HS_PATTERNS } from "./series-view.js";
 // The mark "Charts by Exchanges.com" on every chart (22 December 2026); in the same wrapper, like the licence below.
 import { ecmDraw, ecmGuard, ecmPut } from "./chart-mark.js";
-// The business licence (round 4): a key that lets a business put its own brand beside the mark. scripts/build.mjs puts the
-// file into the same wrapper, so this line is dropped there like the one above.
-import { ecLicenceCheck, ecLicenceHas } from "./chart-licence.js";
+// The licence key (round 4; src/chart-licence.js): since 1.14.0 a page's own name above the mark needs none, and a key is
+// only checked and reported. scripts/build.mjs puts the file into the same wrapper, so this line is dropped there like the one above.
+import { ecLicenceCheck } from "./chart-licence.js";
 
 // r4-formula: the custom formula language (round 4)
 import { ecFormulaSpec, ecFormulaRun, ecFormulaKeep, ecFormulaEditor, ecFormulaLimits, ecFormulaInputs, ecFormulaSet, ecFormulaMessage, ecFormulaCompile, ecFormulaLabDoor } from "./chart-formula.js";
@@ -6623,7 +6623,7 @@ function ecCreate(el, options) {
 
     ownScale: function () { return typeof forcedPct === "string" ? forcedPct : scaleMode(); }, // the scale under a Compare line's %
     compares: function () { return cmp; }, page: function () { return { markers: rp ? marks.filter(function (m) { return m.t < rpNextT(); }) : marks, lines: lines, ranges: ranges }; }, // R8-faults: rp
-    credits: function () { return [licBrand(), picSources()]; }, // a licensed business's name, the sources; the mark is always drawn
+    credits: function () { return [licBrand(), picSources()]; }, // the page's own name, the sources; the mark is always drawn
     states: function () {
       var out = {}, any = false;
       for (var k = 0; k < AX.length; k++) if (AX[k].state) try { var v = AX[k].state(); if (v !== null && v !== undefined) { out[AX[k].name] = v; any = true; } } catch (e) { axBroke(AX[k], "state", e); }
@@ -7405,24 +7405,23 @@ function ecCreate(el, options) {
   };
 
   // ======================================================================================================================
-  // Business licence: the business's own brand over the mark (round 4; src/chart-licence.js)
+  // Business licence: the page's own name over the mark (round 4), free for everybody since 1.14.0; the key (src/chart-licence.js)
   // ======================================================================================================================
-  // options.licence: a key (ECL1...) made by the owner with scripts/licence-key.mjs for a business's domains. It is
-  // checked against the page's own host (window.location.hostname) with WebCrypto, which answers later, so the chart
-  // shows the brand only once the key is known to allow "brand" here and now. Another chart on the page with the same
-  // key gets the answer at once (ecLicenceCheck keeps it). No key takes the mark "Charts by Exchanges.com" away (the
-  // owner's rule since 22 December 2026; "no-attribution" of older keys means nothing), nor the data's own credit.
-  // options.brand: { text, href } the business's name (or a short logo text, up to 60 characters, drawn as plain text)
-  // in the chart's corner and in its saved pictures, only when the key allows "brand"; without that it is ignored.
-  // href, like the credit's, may only be an http(s) address or a path of the page's own site.
+  // options.brand: { text, href } the page's own name (or a short logo text, up to 60 characters, drawn as plain text)
+  // in the chart's corner, above the mark, and in its saved pictures. It needs no key (the owner's decision of 29 December
+  // 2026, when the library became open source: until 1.13.0 it showed only with a key that allowed "brand", and no key
+  // was ever issued). href, like the credit's, may only be an http(s) address or a path of the page's own site. Nothing
+  // takes the mark "Charts by Exchanges.com" away (the owner's rule since 22 December 2026), nor the data's own credit.
+  // options.licence: a key (ECL1...), kept so that a page written for it goes on working. It is still checked against the
+  // page's own host (window.location.hostname) with WebCrypto, which answers later, and reported; it changes nothing on
+  // the chart. Another chart on the page with the same key gets the answer at once (ecLicenceCheck keeps it).
   // Hooks: licApply() at the end of updateMeta(); licBrand() in toPNG(). handle.licence() tells a page
   // where the check stands, and the "licence" event carries the result when it comes.
   var brandEl = mk("a", "ec-brand", stage), lic = { key: "", host: "", res: null };
   brandEl.hidden = true;
   function licKey() { return typeof o.licence === "string" ? o.licence.trim() : ""; }
   function licHost() { try { return win.location && win.location.hostname ? String(win.location.hostname) : ""; } catch (e) { return ""; } }
-  function licOn(f) { return !!lic.res && lic.key === licKey() && ecLicenceHas(lic.res, f); }
-  function licBrand() { var b = o.brand; return b && typeof b === "object" && licOn("brand") ? ecDrawText(b.text).slice(0, 60) : ""; }
+  function licBrand() { var b = o.brand; return b && typeof b === "object" ? ecDrawText(b.text).slice(0, 60) : ""; }
   function licApply() {
     var k = licKey();
     if (k !== lic.key) {

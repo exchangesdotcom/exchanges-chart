@@ -1,0 +1,335 @@
+{
+  "version": "1.14.0",
+  "files": {
+    "CHANGELOG.md": {
+      "integrity": "sha384-A2IISma8oGwnELg995ioWZzsnEDaxWJamNfiNsytVYzv6ORav8/Kv0eZkcOQpY76",
+      "bytes": 35702,
+      "gzip": 14151
+    },
+    "LICENSE.txt": {
+      "integrity": "sha384-II9e1ieUDl5AxyiVq3/FflTua1Sr0kMJ25e6imG7rXg7SiAsA2VemsvEqVsLqM7/",
+      "bytes": 11358,
+      "gzip": 3928
+    },
+    "NOTICE.txt": {
+      "integrity": "sha384-8nxWrYa4H7UvKMlKtNKRjzppaJXhglG1DWNY4HuhPEVIft3veZIIhINYzlnQToId",
+      "bytes": 920,
+      "gzip": 449
+    },
+    "exchanges-chart-element.mjs": {
+      "integrity": "sha384-k9XjTMkKKfyQ8KTu52vUIVC+Gvz65OcofC6jKlFzKzAHcHT9l1/2Mp+uIeh3Vk/W",
+      "bytes": 4223,
+      "gzip": 1641
+    },
+    "exchanges-chart-react.mjs": {
+      "integrity": "sha384-8uwyTWKOvKKVZC4qQEAiNCUPag8QeyxqnsDv48Q2ZlYN9oiq0cLNTdDpSAQOwi4F",
+      "bytes": 4107,
+      "gzip": 1562
+    },
+    "exchanges-chart-vue.mjs": {
+      "integrity": "sha384-h644ZMYaJsmVuS2hdBWON4BsmRs+xVoJNwjznmN0iO3RD/+5etl245jNwdMYDA0/",
+      "bytes": 3220,
+      "gzip": 1364
+    },
+    "exchanges-chart.3d.min.js": {
+      "integrity": "sha384-kVVnBRc/94Yg7jbNzXXL2wAOGnajdeb8VTonRUGriG0bZFT4osogjOItp0yOJa2j",
+      "bytes": 96033,
+      "gzip": 38089
+    },
+    "exchanges-chart.3d.mjs": {
+      "integrity": "sha384-J5WGF6UXl+nJBoYVYf66J9ookfGGnGnaI7nMKBT7rjZxDzC0v8vvqD+rbxJSSDJr",
+      "bytes": 186131,
+      "gzip": 60562
+    },
+    "exchanges-chart.core.js": {
+      "integrity": "sha384-MamHFMrdiT7uP6Nse0cin7hi6iioCFWz7cIqQcbWPnHLUJ21dqWJutqygZvftxq+",
+      "bytes": 943854,
+      "gzip": 285793
+    },
+    "exchanges-chart.core.min.js": {
+      "integrity": "sha384-R/ZtaJ4JZOYiqIntEOPy7oLntSMc9/tNyS33dOcuBNVof2BoZTc+3ltc8L1u0Gch",
+      "bytes": 465856,
+      "gzip": 164525
+    },
+    "exchanges-chart.core.mjs": {
+      "integrity": "sha384-VfDv0h13uI0TA/y04XuOTvOeyZI6zsMXy3zKgHPPl6sfqsnnAY1bupR3q+TXA8Se",
+      "bytes": 944378,
+      "gzip": 285874
+    },
+    "exchanges-chart.css": {
+      "integrity": "sha384-RQ36lzKSc7Hk61AqQVNDFccPqWrntBmHOpkweTKlLHzR1qKBkFviMoY8oNrmWBdk",
+      "bytes": 112485,
+      "gzip": 20533
+    },
+    "exchanges-chart.d.ts": {
+      "integrity": "sha384-PMTNcfE9o5hyVtyJvAO7ENz72DHpCaRZXkZEeKOQAALw6Se816ikyhOIxrT5AmOO",
+      "bytes": 74678,
+      "gzip": 22451
+    },
+    "exchanges-chart.drawings.min.js": {
+      "integrity": "sha384-PHiGHeqkOVkAmHdRlQi/xgc2uuv+15h63VDvdHUKRITNZsmV9KSM2UqlMqqQIuX+",
+      "bytes": 64316,
+      "gzip": 23894
+    },
+    "exchanges-chart.drawings.mjs": {
+      "integrity": "sha384-nqNge7vwKJUm7Tm+1Hyqxyaf9JhR5PXK6OKG5FHBiJd9kKQykF8cPcKDo52B9Kg1",
+      "bytes": 119735,
+      "gzip": 35653
+    },
+    "exchanges-chart.events.min.js": {
+      "integrity": "sha384-t/vF1/kni3PDC8NYmeFtIUKErKqF1MJ8UCSY0fuXyPrFC1nf5FkwKfSQGSwVECon",
+      "bytes": 16768,
+      "gzip": 7396
+    },
+    "exchanges-chart.events.mjs": {
+      "integrity": "sha384-0BP3SdttchBk7r+MPK9pZPogHYmwrv1iLuypvYGtV2T5s1yPAooDacXMRWULUJzq",
+      "bytes": 35833,
+      "gzip": 12309
+    },
+    "exchanges-chart.feeds.min.js": {
+      "integrity": "sha384-Gk8jcyUq5nsnzH/YfNPVYMOu2V/qStYWYvgT6C/GD70UzpIHpJldKfsmeEyTe0w4",
+      "bytes": 22012,
+      "gzip": 8367
+    },
+    "exchanges-chart.feeds.mjs": {
+      "integrity": "sha384-2lKIYcRUTNV1xRooHFuoUtlZfxJc/JxzKDxDFCG1akQ4O6yAOz1sTmY03hWvfSoO",
+      "bytes": 49900,
+      "gzip": 14552
+    },
+    "exchanges-chart.formulas.min.js": {
+      "integrity": "sha384-8MUd0oozJGJCkLFGABcELkt7RXgsAaKS4He9YCV+nt1rh3cVimhnlkoBhgN5dL+c",
+      "bytes": 41359,
+      "gzip": 15881
+    },
+    "exchanges-chart.formulas.mjs": {
+      "integrity": "sha384-+2LXe1+82gO89L4wNyODtqM0yS4VKfAToFMZqTmWhjBq8KUFyHp3v3EMahE53DwH",
+      "bytes": 84450,
+      "gzip": 26904
+    },
+    "exchanges-chart.js": {
+      "integrity": "sha384-Pe+GgotbWEds+o7J60YQWAvwJmaWTqzAu38s0iCR6WwbXsL6G49f815nBQgxRF7l",
+      "bytes": 1802063,
+      "gzip": 538616
+    },
+    "exchanges-chart.min.js": {
+      "integrity": "sha384-rel7n7T2Tx8fSTt8p3Vo9L3P0s/8U6pt+pV6kgUPOw0pu3q4TrYgYuWJP8PhAjGM",
+      "bytes": 938515,
+      "gzip": 330605
+    },
+    "exchanges-chart.mjs": {
+      "integrity": "sha384-H9pTJwKmE5aZZUDZ6QLyFiaWUDAwr9woMzviy+fUo7dEqqewW5KCdaAqf+wqFue9",
+      "bytes": 1802587,
+      "gzip": 538696
+    },
+    "exchanges-chart.share.min.js": {
+      "integrity": "sha384-+/ntSQTB+u/Q1dmR/LeDFmzjK8cCq64sMSlVZ9op+HuI8hzuwJBvrCz6eSiW8Mqk",
+      "bytes": 50815,
+      "gzip": 22144
+    },
+    "exchanges-chart.share.mjs": {
+      "integrity": "sha384-bh0XVVvRdm+kWPclFiMPDsCWF47M7yonZS1cfTkDQpkQlvQDchdV08v1fO0SfSi1",
+      "bytes": 96369,
+      "gzip": 34409
+    },
+    "exchanges-chart.source.json": {
+      "integrity": "sha384-foK0SOVHccZAKVkPwuy8QgebezLtAcjJMhwtMx4lU1MKgACb2+k5u7w/slKeaDhV",
+      "bytes": 2353861,
+      "gzip": 695519
+    },
+    "exchanges-chart.strategy.min.js": {
+      "integrity": "sha384-jPBiAQcXlnsYtMwtt7MZzJi28Rg6v/DRE983vuwZde48C5O+05BsdNvFcTzFU/wN",
+      "bytes": 59773,
+      "gzip": 23497
+    },
+    "exchanges-chart.strategy.mjs": {
+      "integrity": "sha384-5BKoqWqhNpOoXB+zvdYgzzG0Xp+7dTQhePmDBanVCPg58isyJFnmEEzwhZQsk6nG",
+      "bytes": 120638,
+      "gzip": 37657
+    },
+    "exchanges-chart.studies.min.js": {
+      "integrity": "sha384-PXnDQzmR5zCq6DgTqnC3BQ0FFN7s+KM7C74lIqvg2+FIYUWZkygjyXepP1tW1OOk",
+      "bytes": 106004,
+      "gzip": 35925
+    },
+    "exchanges-chart.studies.mjs": {
+      "integrity": "sha384-sK0O3s62raO++xCLAe4Me1DBlT8+rAVVUTYI8iE/K0jnQZfbQQruXwrT2WtNMEe1",
+      "bytes": 203566,
+      "gzip": 56323
+    },
+    "exchanges-chart.trading.min.js": {
+      "integrity": "sha384-JtqGrFaJi74BT/bo3ynhf1XUeI+pnR/6wt2THjQtFhUYW5ABjbhgfULaNSVUF9EJ",
+      "bytes": 138796,
+      "gzip": 46914
+    },
+    "exchanges-chart.trading.mjs": {
+      "integrity": "sha384-oq9vFrIvLI39UTDiC3o3Uct3RXkNmwbFfqRr8sDez2MmDotJm6PxRdSGIye0HcO9",
+      "bytes": 232897,
+      "gzip": 67932
+    },
+    "exchanges-chart.types.min.js": {
+      "integrity": "sha384-fXe3pIMF0+uUSsS6irjTl9ZLeTlTDJgdGQle7ysZv3Grcov6IsKDhxevQl+uYKPU",
+      "bytes": 37490,
+      "gzip": 15018
+    },
+    "exchanges-chart.types.mjs": {
+      "integrity": "sha384-klQT48QKbzd1zeUp42i/wdyKOqUqeJfS1Np8o4vsE8/yIOKPUukfeMz0JeM8cVdA",
+      "bytes": 82116,
+      "gzip": 25578
+    },
+    "exchanges-chart.words.ar.json": {
+      "integrity": "sha384-JZukhTdTZjqACsVxF8rciVUWLKDzAKnMCOo/v06gcTTJV1f6mWJo2GuPY/mufK14",
+      "bytes": 77795,
+      "gzip": 23789
+    },
+    "exchanges-chart.words.cs.json": {
+      "integrity": "sha384-gJLdLx14/nX8teB33rTrHoujWTCkhYGx1v2cV9lPEwNW6OHKGrl7al2IsH435b6C",
+      "bytes": 59945,
+      "gzip": 22453
+    },
+    "exchanges-chart.words.da.json": {
+      "integrity": "sha384-e9VfeA+TszhnyX5yjJ03F0uwUHk4U85KOPlLLFVhwBkv8wLHo2LfRS73ByODKER7",
+      "bytes": 57218,
+      "gzip": 20898
+    },
+    "exchanges-chart.words.de.json": {
+      "integrity": "sha384-HWASnqlTN+sgLgIIZrd51hfp9W/aNeDl6NSboAVuwJbiYk8qCT6lWt6neCVAr1+a",
+      "bytes": 60590,
+      "gzip": 21945
+    },
+    "exchanges-chart.words.el.json": {
+      "integrity": "sha384-z3qwwH++TjT/d9IEBFNNC8+43NEgxKq2DNpBeH58ZdW8LaCAQt0YJVtZZuXxXrYf",
+      "bytes": 90221,
+      "gzip": 25712
+    },
+    "exchanges-chart.words.es.json": {
+      "integrity": "sha384-hK4Q5N0luvZALoqdc0HkxtaJOVxf4qWJOBnQmjkiWsmtD37GULEwkdkB6vjL8XNT",
+      "bytes": 60765,
+      "gzip": 21441
+    },
+    "exchanges-chart.words.fa.json": {
+      "integrity": "sha384-TPCcYwQAzVbWLJCLe0BMnDiHbYSzVfPRnudAQcFz3YygO3aAU00xoxCxBCBVTnhO",
+      "bytes": 79569,
+      "gzip": 23334
+    },
+    "exchanges-chart.words.fi.json": {
+      "integrity": "sha384-zNPKo1LUKMISkrSdvMqImCQMoVepQOzmlnBTpABW7nk/fDZaXYVsUTv7l2xmmx1H",
+      "bytes": 59409,
+      "gzip": 21817
+    },
+    "exchanges-chart.words.fr.json": {
+      "integrity": "sha384-iikqa2JH4BS58RTx+UV8yPgb8WoZ2RJwvPYrQ0q9ZmV0enCsW4hZfY0WTpXzKQZA",
+      "bytes": 63389,
+      "gzip": 21994
+    },
+    "exchanges-chart.words.he.json": {
+      "integrity": "sha384-dK35vP9tqkLwsnTDeuJamxLEWeXjKl9ewGaLGaSFA8UPFGl2OvmhxTuuvnXZ2G6h",
+      "bytes": 71739,
+      "gzip": 22583
+    },
+    "exchanges-chart.words.hi.json": {
+      "integrity": "sha384-UQK0VyiJfdy1AKGpgcTTPRuq8T6yFdHFwBjt7drM1Bg4rv6FuuVkmDmSSpsGBV+2",
+      "bytes": 103921,
+      "gzip": 24473
+    },
+    "exchanges-chart.words.hr.json": {
+      "integrity": "sha384-TTNxo/mgC1tcP7hJJ3lSNG7u2XYdzeSz4tb6IDxT75jpn0la832KxejhP+5fcNhI",
+      "bytes": 59815,
+      "gzip": 21823
+    },
+    "exchanges-chart.words.hu.json": {
+      "integrity": "sha384-fWUASW8Q6Hjo8DaYfNHQnKS+AB42MZPB5jB/tRcqzvrD9psg+LGyV8KEcc6Dhs+p",
+      "bytes": 62529,
+      "gzip": 22923
+    },
+    "exchanges-chart.words.id.json": {
+      "integrity": "sha384-PUvWCRvIQAD01v6jxsSUpkREIkf5wAmtd6S5fcs+ElPPRxByNcGsA69q1QLuFnqn",
+      "bytes": 58681,
+      "gzip": 20620
+    },
+    "exchanges-chart.words.it.json": {
+      "integrity": "sha384-vS2xEbn2acVhQaG2x+khhvh6TMXXRIvvElhgwQWg8mNfRTG9NTwKuIR/3lzcLtYl",
+      "bytes": 60121,
+      "gzip": 21372
+    },
+    "exchanges-chart.words.ja.json": {
+      "integrity": "sha384-rZhoYR7wuMMcwB1iguVQd5fQLK8ezqJzyFKUMtIHOUsFMEXAK48MXSbiHsR6dfMK",
+      "bytes": 69582,
+      "gzip": 23657
+    },
+    "exchanges-chart.words.json": {
+      "integrity": "sha384-PQriesnCIOeK6BaIymbCNSD+6KSc3b+d4QjNmv+8W3hJSX3guuJIqYQewDppsCCa",
+      "bytes": 205167,
+      "gzip": 41999
+    },
+    "exchanges-chart.words.ko.json": {
+      "integrity": "sha384-H7L7Z9w5gcmtKdtt9clNnIjOATz4+Yy1toppwe2bBBQIXQulrhkEOXVXGe5H/Yvb",
+      "bytes": 62454,
+      "gzip": 22748
+    },
+    "exchanges-chart.words.nl.json": {
+      "integrity": "sha384-4DX1xOx41GQbZqPrQoAjitlA2dItN+rQcA0okMHstHq7j2pppD9RedFBrtAssck0",
+      "bytes": 59359,
+      "gzip": 21295
+    },
+    "exchanges-chart.words.no.json": {
+      "integrity": "sha384-mR+vdy6U5K+jbeu8YeNc74xWNilE4u13TBjH7lFYGRljFE++wmEJDxunP6qnk5f4",
+      "bytes": 56983,
+      "gzip": 20842
+    },
+    "exchanges-chart.words.pl.json": {
+      "integrity": "sha384-7cZv4b872MwQ1jJ8kjB4Y8v5/tKE/bz7jmAdIjh/yXtb/ydzlfzvVjSL5V5I/HSO",
+      "bytes": 60271,
+      "gzip": 22411
+    },
+    "exchanges-chart.words.pt.json": {
+      "integrity": "sha384-l7K5hvDUbXLjMuMMsU1ySyiKxtIiMXT9NPncLbZRoluYCzAPRdoOn32mxEfbv4cU",
+      "bytes": 60067,
+      "gzip": 21320
+    },
+    "exchanges-chart.words.ro.json": {
+      "integrity": "sha384-4kjBB8Akxlm5VUYt7FD6xSGPbvCIXGLABBVbsOsnEh/+GhgW1osF+lkvn1TmdZOY",
+      "bytes": 61083,
+      "gzip": 21901
+    },
+    "exchanges-chart.words.ru.json": {
+      "integrity": "sha384-xKWmvPeAGxI6RNGINFfBv9qBvqKrD8vSGnnPMUIhxUF7yNqbFGfvCmaHtQFvkEA9",
+      "bytes": 86361,
+      "gzip": 25613
+    },
+    "exchanges-chart.words.sv.json": {
+      "integrity": "sha384-VLBDBPafaI8Qote4pD1BK80SsTBRBv6it8VogiXLjIMOILKPesITfDsYHSGbPNi+",
+      "bytes": 58543,
+      "gzip": 21015
+    },
+    "exchanges-chart.words.th.json": {
+      "integrity": "sha384-TKhJOZRuQ+dnW0NVEGBWkfgOfKOFJncAgxrK1xQH2uDWejK5N2KD8TFhJK4MB0os",
+      "bytes": 99895,
+      "gzip": 24012
+    },
+    "exchanges-chart.words.tr.json": {
+      "integrity": "sha384-+lWYejAdoe+ghMi/J62Fs5wpcVOv5DiXRGrgXbyNVJxtt+56EyM5TqKwHtsG3kH9",
+      "bytes": 60910,
+      "gzip": 21750
+    },
+    "exchanges-chart.words.uk.json": {
+      "integrity": "sha384-2BpBvqyfNlT5fLpnZVdQFLXzQxf/eX2Zqnb3ukrR1G6Rl/e6MG8+oa/vCv5cZCRi",
+      "bytes": 86414,
+      "gzip": 25556
+    },
+    "exchanges-chart.words.vi.json": {
+      "integrity": "sha384-9wh8DTx7IddjEm4B/Ks0oZ6jaYZX4JYQls40//cF6lZfLE6vtA8pMpKDNOuVFYOt",
+      "bytes": 68209,
+      "gzip": 22011
+    },
+    "exchanges-chart.words.zh-hant.json": {
+      "integrity": "sha384-VpQMvs7Xd/ObQmzIOEEvwDCZl1jw/MFoZVmrYsrqsgNYTm2ecozft7+BlnEOnc31",
+      "bytes": 55338,
+      "gzip": 22193
+    },
+    "exchanges-chart.words.zh.json": {
+      "integrity": "sha384-1VvWZu857AoOvG5DPUEjtIgdn7oCtdtVbrivF9+z30zGJ4F+nOYLMFdtKFuq74js",
+      "bytes": 55128,
+      "gzip": 22132
+    }
+  }
+}
