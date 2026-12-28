@@ -4,6 +4,18 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.12.1 (December 2026)
+
+- **A price scale can no longer run off the end of the numbers.** On a log scale, some 47 notches of the wheel over the price axis took the top of the
+  scale past the largest number there is, and the page stood still in every browser until the tab was closed. A few drags of the axis, Shift+Down held
+  down or a finger's drags did the same; so did one price of 1e290 or more on a log chart, and `setPriceRange()` called before the chart was first drawn or
+  straight after `setOptions({ scale })`. Every pane's scale now stops at firm limits, however it is moved, and `setPriceRange()` reads its prices by the
+  scale the chart has now. A label of a value past every price is written short (1E300).
+- **A formula's functions of the bars count the work they take.** `cci()`, `stoch()`, `atr()`, `adx()` and the others each counted two steps, whatever
+  their length. A formula of some 200 long `cci()` passed the check and held the page for seconds, again with every new bar, and a share link could carry
+  such formulas. They are refused now ("Too much work for each bar"). A formula a person writes is not touched: all thirteen of these functions in one
+  formula still run on 100,000 bars. One made of very many of them may be told that a very long history is too much work.
+
 ## 1.12.0 (December 2026)
 
 - **3D bars can be round, and each row can have a colour of its own.** Three new options of `ExchangesChart.surface()`; a chart that sets none of them
