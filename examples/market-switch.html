@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One chart, three markets</title>
+</head>
+<body>
+<p id="markets">
+  <button data-market="Acme">Acme</button>
+  <button data-market="Globex">Globex</button>
+  <button data-market="Initech">Initech</button>
+</p>
+<div id="chart" style="height: 440px"></div>
+<script src="https://chart.info/lib/1.12.4/exchanges-chart.min.js"></script>
+<script>
+  // A list of bars for each market. In React, this is what the component is given as data.
+  const markets = { Acme: madeUpBars(260, 100, 3), Globex: madeUpBars(260, 42, 8), Initech: madeUpBars(260, 310, 14) };
+
+  const chart = ExchangesChart.create("#chart", {
+    name: "Acme (made up)", data: markets.Acme, indicators: ["sma", "rsi"], period: "6M", wheel: "ctrl"
+  });
+
+  document.querySelector("#markets").addEventListener("click", event => {
+    const market = event.target.dataset.market;
+    if (market) chart.setOptions({ name: market + " (made up)" }).setData(markets[market]);
+  });
+
+  // Made-up daily prices. Put your own bars in their place.
+  function madeUpBars(count, start, wave) {
+    const bars = [], cents = value => Math.round(value * 100) / 100;
+    let close = start;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / wave) * 0.006 + (Math.random() - 0.5) * 0.03));
+      bars.push({
+        time: Date.UTC(2026, 11, 1) - (count - i) * 86400000,
+        open, close,
+        high: cents(Math.max(open, close) * 1.008),
+        low: cents(Math.min(open, close) * 0.992),
+        volume: Math.round(1000000 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

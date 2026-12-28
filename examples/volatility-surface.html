@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A volatility surface from a list of quotes</title>
+</head>
+<body>
+<p>
+  <button id="gaps">Leave some quotes out</button>
+  <button id="next">The next day</button>
+</p>
+<div id="chart" style="height: 500px"></div>
+<script src="https://chart.info/lib/1.12.4/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.12.4/exchanges-chart.3d.min.js"></script>
+<script>
+  // A list, as an option chain gives it: one quote for each strike and expiry. iv is a share: 0.24 is 24%.
+  let quotes = madeUpQuotes(0);
+
+  const surface = ExchangesChart.surface("#chart", {
+    title: "Implied volatility (made up)",
+    data: toGrid(quotes),
+    base: "min",                                         // stand on the lowest figure, not on zero
+    format: value => (value * 100).toFixed(1) + "%",
+    wheel: "ctrl"
+  });
+
+  // From a list of quotes to rows and columns: a row for each expiry, a column for each strike.
+  function toGrid(quotes) {
+    const days = [...new Set(quotes.map(q => q.days))].sort((a, b) => a - b);
+    const strikes = [...new Set(quotes.map(q => q.strike))].sort((a, b) => a - b);
+    const found = new Map(quotes.map(q => [q.days + "/" + q.strike, q.iv]));
+    return {
+      z: days.map(d => strikes.map(k => found.get(d + "/" + k) ?? null)),   // null: no quote, so a gap
+      rows: days.map(d => d + " days"),
+      cols: strikes,
+      rowName: "Expiry",
+      colName: "Strike"
+    };
+  }
+
+  document.querySelector("#gaps").addEventListener("click", () => {
+    surface.setData(toGrid(quotes.filter(q => Math.abs(q.strike - 100) < 8 + q.days / 5)));
+  });
+  let day = 0;
+  document.querySelector("#next").addEventListener("click", () => {
+    quotes = madeUpQuotes(++day);
+    surface.setData(toGrid(quotes));                     // the view stays as the reader turned it
+  });
+
+  // Made-up quotes: a smile that is steep for near expiries and flatter for far ones.
+  function madeUpQuotes(day) {
+    const quotes = [];
+    for (const days of [7, 14, 30, 60, 90, 180, 365]) {
+      for (let strike = 70; strike <= 130; strike += 2.5) {
+        const m = Math.log(strike / 100) / Math.sqrt(days / 365 + 0.08);
+        quotes.push({ days, strike, iv: 0.2 + 0.03 * Math.sin(day) - 0.05 * m + 0.11 * m * m });
+      }
+    }
+    return quotes;
+  }
+</script>
+</body>
+</html>

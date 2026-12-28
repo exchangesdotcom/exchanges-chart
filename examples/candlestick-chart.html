@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A candlestick chart in JavaScript</title>
+</head>
+<body>
+<p id="styles">
+  <button data-type="candles">Candles</button>
+  <button data-type="hollow">Hollow candles</button>
+  <button data-type="heikin">Heikin Ashi</button>
+  <button data-type="bars">OHLC bars</button>
+</p>
+<div id="chart" style="height: 440px"></div>
+<script src="https://chart.info/lib/1.12.4/exchanges-chart.min.js"></script>
+<script>
+  // One row a day: time, open, high, low, close, volume. Most exchanges answer in this shape.
+  const rows = madeUpRows(250);
+
+  const chart = ExchangesChart.create("#chart", {
+    name: "My market (made up)",
+    data: rows,
+    type: "candles",
+    period: "6M",                                          // what it shows first
+    colors: { up: "#0b6e99", down: "#d2452d" },            // rising and falling candles
+    indicators: [{ type: "sma", n: 20 }],                  // an average of 20 days
+    wheel: "ctrl"                                          // the page scrolls past the chart
+  });
+
+  document.querySelector("#styles").addEventListener("click", event => {
+    const type = event.target.dataset.type;
+    if (type) chart.setOptions({ type });
+  });
+
+  // Made-up daily prices. Put your own rows in their place.
+  function madeUpRows(count) {
+    const rows = [], cents = value => Math.round(value * 100) / 100;
+    let close = 100;
+    for (let i = 0; i < count; i++) {
+      const open = close;
+      close = cents(open * (1 + Math.sin(i / 11) * 0.006 + (Math.random() - 0.5) * 0.035));
+      const high = cents(Math.max(open, close) * (1 + Math.random() * 0.012));
+      const low = cents(Math.min(open, close) * (1 - Math.random() * 0.012));
+      const day = Date.UTC(2026, 11, 1) - (count - i) * 86400000;
+      rows.push([day, open, high, low, close, Math.round(1000000 * (1 + Math.random()))]);
+    }
+    return rows;
+  }
+</script>
+</body>
+</html>

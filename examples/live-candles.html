@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live candles from a stream of trades</title>
+</head>
+<body>
+<p>
+  <button id="stream">Pause the stream</button>
+  <span id="last"></span>
+</p>
+<div id="chart" style="height: 440px"></div>
+<script src="https://chart.info/lib/1.12.4/exchanges-chart.min.js"></script>
+<script>
+  const minute = 60000, start = Date.UTC(2026, 11, 1, 14, 30);
+
+  const chart = ExchangesChart.create("#chart", {
+    name: "My market (made up)",
+    data: madeUpMinutes(120),
+    resolution: "1",             // one candle a minute
+    wheel: "ctrl"
+  });
+
+  // What your stream calls with each trade. The chart puts it into the candle of its minute, or starts a new candle.
+  function onTrade(trade) {
+    chart.tick({ price: trade.price, time: trade.time, volume: trade.size });
+  }
+
+  chart.on("bar", bar => { document.querySelector("#last").textContent = "Last price: " + bar.close.toFixed(2); });
+
+  // A stand-in for a stream: ten trades a second, and a minute goes by in two seconds so that you see candles close.
+  let price = chart.getData().at(-1).close, time = start, timer = null;
+  function trade() {
+    price *= 1 + (Math.random() - 0.5) * 0.0012;
+    time += minute / 20;
+    onTrade({ price: Math.round(price * 100) / 100, size: Math.ceil(Math.random() * 40), time });
+  }
+  function run(on) {
+    clearInterval(timer);
+    timer = on ? setInterval(trade, 100) : null;
+    document.querySelector("#stream").textContent = on ? "Pause the stream" : "Start the stream";
+  }
+  document.querySelector("#stream").addEventListener("click", () => run(!timer));
+  run(true);
+
+  // Made-up one-minute candles up to the start of the stream.
+  function madeUpMinutes(count) {
+    const bars = [];
+    let close = 100;
+    for (let i = count; i > 0; i--) {
+      const open = close;
+      close = open * (1 + (Math.random() - 0.5) * 0.003);
+      bars.push({
+        time: start - i * minute, open, close,
+        high: Math.max(open, close) * 1.0005,
+        low: Math.min(open, close) * 0.9995,
+        volume: Math.round(400 * (1 + Math.random()))
+      });
+    }
+    return bars;
+  }
+</script>
+</body>
+</html>

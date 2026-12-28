@@ -16,7 +16,7 @@ The toolbar of every chart has a Share button: readers save or copy a picture, o
 | | |
 |---|---|
 | [`starters/`](starters) | A small project each for React, Vue, Svelte, Next.js and Angular |
-| [`examples/`](examples) | 32 complete pages, each a single file that you can open in a browser |
+| [`examples/`](examples) | 36 complete pages, each a single file that you can open in a browser |
 | [`types/`](types) | The library's TypeScript types |
 | [`CHANGELOG.md`](CHANGELOG.md) | What each version brought |
 | [`LICENSE.txt`](LICENSE.txt) | The terms of use |
