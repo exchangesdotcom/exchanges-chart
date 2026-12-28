@@ -4,6 +4,37 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.12.2 (December 2026)
+
+Faults found in a review of the code, each mended with a test.
+
+- **Days, weeks and months written at 00:00 UTC keep their own date in every time zone.** With `timeZone` set to a zone west of UTC, the bar of 20
+  December was written as 19 December. And `tick()` looked for a trade's bar by the zone's midnight: with such bars the trade was dropped in zones east
+  of UTC and began a second bar for the same day in zones west of it. Bars written at 00:00 UTC are now taken as UTC days, as the chart already took them
+  when it made weeks of them. Bars you write at your own zone's midnight, and days made of trades alone, are that zone's days as before.
+- **Company events stand on the exchange's days.** On minute and hour bars a reader who chose another time zone in Appearance saw the marks move: in
+  Tokyo or Sydney the ex-dividend mark stood in the session before. They are placed by the chart's own `timeZone` now, and a date in a card is the
+  event's calendar day for a reader anywhere.
+- **A price typed to move a line keeps its decimal point in every language.** "70250.5" typed in German, Spanish, Italian or nine other languages was
+  read as 702505. A point or a comma is the sign between thousands only where it can be one; otherwise it is the decimal sign. "1.250" in German is
+  still 1250.
+- `destroy()` tells the feed of `fetched.load()` to stop, by calling the function it returned. It did not, and a feed that asks again on a timer went on asking.
+- Trading: the ticket refuses a stop loss or a take profit on the wrong side of the market, as dragging it does, and an empty price box. One that waits
+  for an order not yet filled is judged by that order's price.
+- Trading: an error in a page's own `request` or `result` listener no longer locks the order; it is reported on the console.
+- Trading simulator: closing or reversing a position is no longer refused because it is larger than the largest order, or smaller than the smallest. The
+  ticket can change the stop of such a position.
+- Trading: `chart.trading(null)` takes all its listeners away; a right click was still answered before.
+- Trading simulator: a stop limit order set off inside a bar fills there when the price is within its limit.
+- Trading: money in a coin shows its digits (`0.00042 BTC`, not `BTC 0.00`), and currencies with three decimals keep small amounts.
+- Strategy test: with "Long and short", a long closed by `short()` now becomes a short at that open. Before, it was bought again at the same price when
+  `buy()` was true too, and the costs were paid twice.
+- Strategy test: the Sharpe and Sortino ratios count whole months only, and are not given for under eleven of them. A test over a few days could show
+  a ratio in the hundreds.
+- Strategy test: a new price no longer clears the split, the sweep, the chosen trade and the opened list, and steady ticks no longer keep the test from
+  being worked out again.
+- The files no longer carry the credits of Exchanges.com's own data sources, which only its own pages show.
+
 ## 1.12.1 (December 2026)
 
 - **A price scale can no longer run off the end of the numbers.** On a log scale, some 47 notches of the wheel over the price axis took the top of the
