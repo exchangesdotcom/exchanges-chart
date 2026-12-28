@@ -4,6 +4,52 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.12.4 (December 2026)
+
+The small faults a reading of the whole code found. One picture of a chart that was working changes: a replay begun with All pressed.
+
+- **Clocks that change.** A bar at the moment a zone's clocks change stands in the right hour: the change was found only to within a minute, so an
+  hour of minute bars there fell apart into 1 and 59, and where clocks change at midnight the day made from hours was wrong too. The hour that comes
+  twice when clocks go back is two bars, not one of 120 minutes. An interval of whole days or weeks written in minutes or hours ("48h", "10080") is
+  days and weeks; other counts longer than a day ("36h") are not offered, and used to give one bar a day under that name.
+- **Dates that do not exist are refused**: "2026-02-30" was read as 2 March, "T25:00" as the next day, month 14 as February of the year after. Such a
+  bar is skipped and said on the console; "T24:00" stays the end of the day. A time as a text or an object beyond what a date can hold (the year 300000)
+  is refused the same way; it stopped every picture after it with "Invalid time value".
+- Columns of closes and volumes whose first volume is no amount (negative, infinite) drew no volume at all.
+- Two charts given the same columns: after the first live price one of them could draw a low or a high it does not hold.
+- With the period All pressed, each new live bar moved the oldest bar out of the picture. Only the right edge moves now. So a replay begun with
+  All pressed shows its bars from the first one, without three empty places on their left, and each step widens the picture; the oldest bars left
+  it step by step.
+- A 3D surface made with `data: null` threw in `setOptions()`.
+- **The mark stays on every picture.** `ctx.canvas()` of an add-on always draws "Charts by Exchanges.com"; the picture without it is handed only
+  to the library's own share file, which sets the mark on the card it makes. A page's own add-on had the bare picture one call away.
+- The share file's `strict` reading of a link also takes a drawing's colour only when it is a colour, and a drawing's colour is written into the
+  page as a colour and nothing else.
+- A compiled formula, which is kept, no longer keeps the arrays of its last run.
+
+Trading from the chart (the trading file):
+
+- A line dragged while the broker pushed a part fill goes on from what was pushed; the request carried the order as it was when the drag began.
+- The ticket sends only what the reader changed, on the tick and the lot: a broker's price between two ticks, dust in a quantity or a look at the
+  stop in percent went out as changes.
+- "Save changes" asks about a price past the market and about an old quote, as a drag of the same line does.
+- A new order that the broker's answer refuses is said to be refused; the reader got "Sent".
+- An order, position or fill whose side or type is unknown is left out and named on the console. It was drawn as a Buy or as a market order.
+- "Size from risk" turns stops given in money into prices; the stop and the size were worked out from each other.
+- A dragged trailing stop lands where it was dropped. Its distance was counted from the middle price, half a spread away.
+- Escape closes a question wherever the focus is, and a question about a position ("Close Long 2?") ends when that position is gone or has
+  turned: Confirm closed the short that had taken its place.
+- Large quantities no longer leave a trade of 2.3e-11 that paired with the next fill.
+- The simulator: `leverage` caps the position an order would leave, not one order's value; a spread of an odd number of ticks is that wide;
+  `bar()` takes prices written as text, as `tick()` does; a fill has a time when the prices came without one; an order filled in parts gets its
+  next part at the next price; a stop limit already set off can be changed.
+
+The strategy test (the strategy file):
+
+- A position open when the last bar has no price is closed at the last close; a long whose equity a price under nought has used up is closed, as
+  a short is; buy and hold no longer buys at an open of 0, which gave an endless return.
+- The lines of the examples ("20-bar high", "10-bar low", "Middle") are named in the chart's language: new words `ecbExHigh`, `ecbExLow`, `ecbExMid`.
+
 ## 1.12.3 (December 2026)
 
 The rest of what a test that set out to break the chart found: nothing here changes a chart that was working.

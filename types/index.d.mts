@@ -1,11 +1,13 @@
-// Types of exchanges-chart 1.12.3. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.12.4. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
    * A time: Unix seconds or Unix milliseconds (numbers under 1e11 in size are seconds; since 1.12.3 those from 1e14 are
    * read as microseconds and those from 1e17 as nanoseconds, as some feeds write them), an ISO 8601 text
    * ("2026-12-16" is midnight UTC; "2026-12-16T09:30" is UTC unless it ends in Z or an offset such as +09:00),
-   * a Date, or a business day { year, month: 1-12, day }.
+   * a Date, or a business day { year, month: 1-12, day }. Since 1.12.4 a date that the calendar does not have
+   * ("2026-02-30"), or a text or a business day beyond what a Date holds (the year 300000), cannot be read: its bar is
+   * skipped and said in the console.
    */
   type Time = number | string | Date | BusinessDay;
   interface BusinessDay { year: number; month: number; day: number }
@@ -1092,7 +1094,11 @@ declare namespace ExchangesChart {
     negativePrices?: boolean;
   }
 
-  /** An order as you hand it in. Needs id, side, type, quantity, and the prices of its type. */
+  /**
+   * An order as you hand it in. Needs id, side, type, quantity, and the prices of its type. One whose side or type is
+   * missing or none of these is left out, with a warning on the console. For an order on the chart that has ended, id
+   * and status are enough.
+   */
   interface TradingOrder {
     id: string | number;
     symbol?: string;
@@ -1264,7 +1270,7 @@ declare namespace ExchangesChart {
     slippage?: number;
     /** A fraction of each fill's value (0). */
     commission?: number;
-    /** Refuse an order worth more than the equity times this (0: no check). */
+    /** Refuse an order that would leave a position worth more than the equity times this (0: no check). */
     leverage?: number;
     /** The most of a limit order that fills at each price step (0: all of it). */
     fillSize?: number;
