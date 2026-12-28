@@ -4,6 +4,38 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.12.3 (December 2026)
+
+The rest of what a test that set out to break the chart found: nothing here changes a chart that was working.
+
+- **A long text no longer holds the page.** 300,000 spaces pasted into the command box, the symbol search, the box that moves a line or the indicator
+  search held the page for 16 seconds, and Firefox gave up. The boxes take 300, 80, 40 and 60 letters now, and a text is trimmed at once whatever its
+  length. A chart name, a credit or a 3D title of thousands of letters made the picture to share, "Save picture" and the Share window take seconds or all
+  of the page's memory: a text in a picture is read to its 2,000th letter, a long word is cut at the width at once, and a credit takes no more than four
+  tenths of the picture, ending in "…".
+- **Heavy loads have an end.** A frame draws the later 2,000 of the markers in view and of the shaded ranges in view (200,000 markers took four
+  seconds a frame), and a chart keeps the first 2,000 lines of `setLines()`. Live bars that piled up while no frame came (a tab in the background) go
+  on the chart over the frames it takes, some 12 ms in each, and the page answers meanwhile: 400,000 of them held it for 20 seconds. `flush()`,
+  `getData()` and `setData()` still take them all at once. 500 "VWAP from a point" drawings on 200,000 bars kept two gigabytes of memory, and keep a
+  few megabytes now, with the same figures to the last digit.
+- **A chart whose element is taken out of the page without `destroy()` gives its memory back.** It held on to the document, and 100 such charts kept 131 MB.
+  While its element is out of the document a chart now holds nothing of the page, and has everything again when the element is put back. Still call
+  `destroy()`: a datafeed you subscribed goes on calling the chart until you do, and Safari keeps a chart that was made and taken out before it was ever shown.
+- **A datafeed's own `reload()`** is answered at once the first time and then once in 5 seconds: a feed that asked at every price sent 70 requests a
+  second to its own server. `chart.reload()` from your code is yours to decide.
+- **Times in microseconds and nanoseconds are read as what they are** (numbers from 1e14 and from 1e17). One such stamp in `update()` used to be taken
+  as a day in the year 58,000, after which every real bar was dropped as older; a nanosecond stamp stopped the chart with "Invalid time value". A number
+  from 1e20 on is no time. A marker, a line or a range at a time no date can hold is left out.
+- A chart inside a shadow root (a web component) gets its stylesheet in that root; it was put in the page, where it does not reach.
+- An element wider or taller than a canvas can be (32,767 px, or 260 million pixels in all) is drawn with fewer pixels a point. Firefox threw
+  "Canvas exceeds max size" and other browsers showed nothing.
+- On a page that adds a property to `Object.prototype`, `create()` says so in plain words; it used to fail with "setAttribute is not a function". The
+  chart cannot work on such a page: take the property off, or define it with `enumerable: false`.
+- `setOptions(5)`, `setOptions({ indicators: 5 })` and `create()` with `indicators` that is no list are taken as nothing given; `listen({ speed })` with
+  a speed there is not keeps the speed it had. Each ended in an error from inside the library.
+- Point and figure, and the baseline type, with prices at the very edge of what a number holds (1e308) draw and return; the first never came back.
+- Firefox: sound that the browser refuses, and a picture for the Share window that is no longer wanted, leave no "Uncaught (in promise)" on the console.
+
 ## 1.12.2 (December 2026)
 
 Faults found in a review of the code, each mended with a test.

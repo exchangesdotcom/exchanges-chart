@@ -1,8 +1,9 @@
-// Types of exchanges-chart 1.12.2. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.12.3. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
-   * A time: Unix seconds or Unix milliseconds (numbers under 1e11 in size are seconds), an ISO 8601 text
+   * A time: Unix seconds or Unix milliseconds (numbers under 1e11 in size are seconds; since 1.12.3 those from 1e14 are
+   * read as microseconds and those from 1e17 as nanoseconds, as some feeds write them), an ISO 8601 text
    * ("2026-12-16" is midnight UTC; "2026-12-16T09:30" is UTC unless it ends in Z or an offset such as +09:00),
    * a Date, or a business day { year, month: 1-12, day }.
    */
