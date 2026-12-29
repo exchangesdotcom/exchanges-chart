@@ -39,6 +39,9 @@ That makes every file of version 1.14.0 in `dist/` from the source, and compares
 for byte. It needs Node.js 18 or newer; `npm install` fetches esbuild, the one tool of the build. Change a file in `src/`, run
 `node build/build.mjs`, and `dist/` holds your own version. If you hand it on, give it a name of its own ([Licence](#licence)).
 
+GitHub runs this check itself at every change to this repository:
+[![Build check](https://github.com/exchangesdotcom/exchanges-chart/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/exchangesdotcom/exchanges-chart/actions/workflows/build.yml)
+
 ## Open a starter in your browser
 
 [React](https://stackblitz.com/github/exchangesdotcom/exchanges-chart/tree/main/starters/react) · [Vue](https://stackblitz.com/github/exchangesdotcom/exchanges-chart/tree/main/starters/vue) · [Svelte](https://stackblitz.com/github/exchangesdotcom/exchanges-chart/tree/main/starters/svelte) · [Next.js](https://stackblitz.com/github/exchangesdotcom/exchanges-chart/tree/main/starters/nextjs) · [Angular](https://stackblitz.com/github/exchangesdotcom/exchanges-chart/tree/main/starters/angular)

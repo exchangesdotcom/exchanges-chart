@@ -1,0 +1,21 @@
+# The build check: makes the library's files from the source in this repository and compares each with the released one, whose
+# fingerprints are in integrity.json ("Building it" in src/README.md). It runs at every change here, has no key to anything and can
+# write nothing. A change to a file in src/ makes other files than the released ones, so the check then fails, as it should.
+name: Build check
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: The source makes the released files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm install --no-audit --no-fund
+      - run: node build/build.mjs --check
