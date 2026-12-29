@@ -5,8 +5,9 @@
 //   <Chart symbol="ACME" datafeed={feed} theme="dark" height={420} on={{ click: (e) => console.log(e.hit) }} ref={ref} />
 //   ref.current.chart is the library's chart (addSeries, setState ...).
 //
-// Props: data, datafeed, symbol, resolution, theme, colors, options (every other option of create()), height (pixels,
-// or "fill" for the height your own CSS gives the element), className, on ({ event: fn }), onReady(chart).
+// Props: data, datafeed, symbol, resolution, theme, colors, view3d (left out: the chart opens in 3D; "flat": it opens flat
+// and has the 3D button; false: flat without the button), options (every other option of create()), height (pixels, or "fill" for the
+// height your own CSS gives the element), className, on ({ event: fn }), onReady(chart).
 // A change of a prop reaches the chart through its own setter; nothing is made again. Rendering on a server draws an
 // empty element (the chart is made in an effect, in the browser); no style attribute is written, so a strict Content
 // Security Policy holds.
@@ -15,7 +16,7 @@ import ExchangesChart from "./exchanges-chart.mjs";
 
 export const Chart = forwardRef(function Chart(props, ref) {
   const box = useRef(null), chart = useRef(null), first = useRef(true);
-  const { data, datafeed, symbol, resolution, theme, colors, options, height, on, onReady } = props;
+  const { data, datafeed, symbol, resolution, theme, colors, view3d, options, height, on, onReady } = props;
 
   useEffect(() => {
     const el = box.current;
@@ -25,6 +26,7 @@ export const Chart = forwardRef(function Chart(props, ref) {
     if (resolution !== undefined) opt.resolution = resolution;
     if (theme !== undefined) opt.theme = theme;
     if (colors !== undefined) opt.colors = colors;
+    if (view3d !== undefined) opt.view3d = view3d;
     if (data !== undefined) opt.data = data;
     if (datafeed !== undefined) opt.datafeed = datafeed;
     const c = ExchangesChart.create(el, opt);
@@ -39,6 +41,7 @@ export const Chart = forwardRef(function Chart(props, ref) {
   useEffect(() => { if (!first.current && chart.current && symbol !== undefined) chart.current.setSymbol(symbol); }, [symbol]);
   useEffect(() => { if (!first.current && chart.current && resolution) chart.current.setResolution(resolution); }, [resolution]);
   useEffect(() => { if (!first.current && chart.current) chart.current.setTheme(theme || "light", colors); }, [theme, colors]);
+  useEffect(() => { if (!first.current && chart.current) chart.current.setOptions({ view3d: view3d === undefined ? null : view3d }); }, [view3d]);
   useEffect(() => { if (!first.current && chart.current && options) chart.current.setOptions(options); }, [options]);
   useEffect(() => {
     if (!first.current && box.current && height !== "fill") { box.current.style.height = (typeof height === "number" ? height : 420) + "px"; if (chart.current) chart.current.resize(); }

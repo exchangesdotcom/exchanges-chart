@@ -1200,9 +1200,8 @@ function ecpMake(ctx, handle) {
     // The price pane is drawn first: the markers' places are found again with each frame.
     under: function () { markBoxes.length = 0; },
     paint: function (p, c) {
-      var k, left = null, any = false, paneId = p.price ? "price" : p.key.replace(/^pane:/, ""), d = ctx.L().dpr;
-      for (k = 0; k < series.length; k++) if (series[k].paneId === paneId && series[k].visible && series[k].scale === "left") any = true;
-      if (any) left = leftRange(p, paneId);
+      var k, paneId = p.price ? "price" : p.key.replace(/^pane:/, ""), d = ctx.L().dpr;
+      var left = leftRange(p, paneId); // null without a series on a scale of its own
       for (k = 0; k < series.length; k++) {
         var S = series[k];
         if (S.paneId !== paneId || !S.visible || !S.a) continue;
@@ -1218,6 +1217,15 @@ function ecpMake(ctx, handle) {
         c.restore();
       }
     },
+    // For the 3D view (src/chart-ind3d.js): the series of one of the items of giveItems(). What a page draws with its own code stays on the flat chart.
+    ink: function (x) {
+      for (var k = 0; k < series.length; k++) {
+        var S = series[k];
+        if (x.after && S.visible && S.a && S.type !== "custom" && x.it.spec.id === (S.paneId === "price" ? S.id : "pane:" + S.paneId)) paintSeries(S, x.p, x.c, leftRange(x.p, S.paneId));
+      }
+    },
+    // What the 3D view leaves out: such a chart opens flat (src/chart-fits3d.js).
+    only2d: function () { return prims.length || series.some(function (S) { return S.type === "custom"; }); },
     over: function (c) {
       var d = ctx.L().dpr, k;
       for (k = 0; k < prims.length; k++) if (prims[k].drawOver) {

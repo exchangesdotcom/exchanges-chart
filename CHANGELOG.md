@@ -4,6 +4,24 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.17.0 (December 2026)
+
+**Charts open in 3D, and the indicators work there.**
+
+- **A price chart opens in 3D**, with the button that leads back to 2D. The flat chart is drawn first, as soon as before, and the 3D chart fades in over it; nothing on the page moves.
+  `view3d: "flat"` opens a chart flat and keeps the button; `view3d: false` is flat without the button. `chart.view3d()` in your code wins over both.
+  **A page that loads `/lib/v1/` changes with this version by itself.** A page that names a version, such as `/lib/1.16.0/`, stays as it is.
+- **The whole library fetches its 3D file by itself**, once for all charts, from the folder it came from, when a chart is near the screen: about 66 KB more as sent. With the core build load
+  `exchanges-chart.3d.min.js` before you make the chart. Where the file cannot be had the chart stays flat. Who bundles a copy of `exchanges-chart.mjs` needs `exchanges-chart.3d.mjs` beside it.
+- **A chart that shows what 3D leaves out opens flat**: chart types other than candles, hollow candles and bars, a log or percent scale, a replay, a strategy test, trading with a broker, drawing code of your own
+  (`attach()`, a series of the type `custom`), shaded ranges, a price scale you set, company events, and a drawing under 260 by 220 pixels.
+- **All indicators stand in the 3D chart** and turn with it: averages, bands and clouds among the candles; volume, RSI, MACD and the others in storeys under them, on the same columns. The menu Indicators, their settings and
+  their names with their menus work in 3D, with undo. Your own indicators, formulas and series are there without a change. A candle's readout and the saved picture name them.
+- **In 3D the events `crosshair` and `click` come** as on the flat chart; `toPNG()`, `picture()` and the Share window give the picture that is seen, and `{ flat: true }` the flat one; the Symbol button works; Type, Replay,
+  Log and the other buttons that were grey lead to the flat chart and do there what they say.
+- `getState()` keeps 2D or 3D where somebody chose it; states of earlier versions work as before. React, Vue and `<exchanges-chart>` take `view3d` and send the event of that name.
+- A chart in 3D no longer draws itself again each second for the countdown of its last bar. Escape with the Share window open closes that window alone.
+
 ## 1.16.0 (December 2026)
 
 **The drawing tools work in 3D.**

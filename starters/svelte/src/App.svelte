@@ -1,5 +1,6 @@
 <script>
   import ExchangesChart from "exchanges-chart";
+  import "exchanges-chart/3d";   // the chart opens in 3D; with view3d: false in its options it needs no 3D file
   import { bars } from "./bars.js";
 
   let theme = $state("light"), chart;

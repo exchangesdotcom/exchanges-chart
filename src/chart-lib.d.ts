@@ -363,6 +363,7 @@ declare namespace ExchangesChart {
     axisLabels?(coords: Coords): Array<{ price: number; text?: string; color?: string }>;
   }
   interface PrimitiveHandle { redraw(): PrimitiveHandle; detach(): void }
+  /** In 3D the price is that of the plane through the middle of the candles, and what is hit is a drawing, a marker of setMarkers(), a candle or nothing. */
   interface ClickEvent {
     x: number; y: number;
     /** How it was made: a mouse, a finger, the Enter key at the keyboard's crosshair, or clickAt() in code. */
@@ -555,8 +556,15 @@ declare namespace ExchangesChart {
     listen?: boolean;
     /** Where the reader's look and formulas are kept (window.localStorage); without it nothing is kept. */
     storage?: { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void };
-    /** false: no 3D button on this chart when the 3D file (exchanges-chart.3d.min.js) is loaded. */
-    view3d?: boolean;
+    /**
+     * How the chart opens. Left out: in 3D, with the 2D / 3D button. "flat": flat, with the button. false: flat, without it.
+     * The whole library fetches its 3D file (exchanges-chart.3d) by itself, from the folder it came from, once the chart has its prices and is
+     * near the screen; with the core build a page loads that file before it makes the chart. Where it cannot be had the chart stays flat.
+     * A chart opens flat all the same when 3D would leave out what it shows: another type than candles, hollow or bars, a log or percent scale,
+     * a replay, a strategy test, a broker (trading), attach(), a series of the type "custom", setRanges(), a price scale set by setPriceRange(), and events.
+     * chart.view3d() turns a chart from code and wins over this. The reader's choice is not kept: the event "view3d" tells it.
+     */
+    view3d?: boolean | "flat";
     /** The step a price line moves by with the arrow keys (by default one unit of the last decimal shown). */
     tickSize?: number;
     /** Offered to the reader as the exchange's time zone, for bars shorter than a day. */
@@ -669,7 +677,7 @@ declare namespace ExchangesChart {
     drawing: { action: "create" | "change" | "remove" | "select" | "deselect"; id: string | null; drawing: Drawing | null };
     /** The reader chose a symbol in the search. */
     symbolPick: SymbolItem;
-    /** The bar under the pointer, or null when the pointer leaves. */
+    /** The bar under the pointer, or null when the pointer leaves. In 3D the candle under it: where a long period joins bars in one candle, its own open, high, low, close and volume, at the time of its last bar. */
     crosshair: CrosshairBar | null;
     /** The first and last bars in view, Unix ms. */
     range: { from: number; to: number; sync?: boolean };
@@ -859,7 +867,9 @@ declare namespace ExchangesChart {
     stopListening(): Chart;
     /**
      * The chart in 3D: "price", "compare" (the series of setCompare() side by side), "volume", or true for the picture
-     * shown last; false goes back to 2D. Needs exchanges-chart.3d.min.js, which also puts a 3D button on every chart.
+     * shown last; false goes back to 2D. The drawings and the indicators are in "price", and work there. What is asked here wins over the way the chart opens
+     * (options.view3d), also when it is asked before the 3D file has come: the picture then opens with it, and the event "view3d" says so.
+     * With the core build load exchanges-chart.3d first; the whole library fetches it by itself.
      * The reader's drawings stand in the picture of the price, and the drawing tools work there; it is the same list as in 2D.
      */
     view3d(view: "price" | "compare" | "volume" | boolean | null): Chart;
@@ -870,18 +880,19 @@ declare namespace ExchangesChart {
      * What is given is set first. Needs exchanges-chart.strategy.min.js, which also puts a Strategy test button on every chart.
      */
     strategy(set?: StrategySetup): Strategy;
-    /** The chart as a PNG data: address, with the mark "Charts by Exchanges.com". */
-    toPNG(): string;
-    /** Everything the reader set up (symbol, interval, type, scale, indicators, formulas, drawings, view, pane heights) as one small JSON object, without prices. */
+    /** The chart as a PNG data: address, with the mark "Charts by Exchanges.com": in 3D the 3D picture, unless flat is true. */
+    toPNG(options?: { flat?: boolean }): string;
+    /** Everything the reader set up (symbol, interval, type, scale, indicators, formulas, drawings, view, pane heights, and 2D or a 3D picture where one was chosen) as one small JSON object, without prices. */
     getState(): State;
     /** Puts a state (or its JSON text) back; false when it is not one. Every part is checked, so it may come from a link or a stranger; parts left out stay as they are. */
     setState(state: State | string): boolean;
-    /** A picture laid out for a post, with the name, the days shown and the credit: "wide" 1200 x 630, "square" 1080 x 1080, or the size on screen. */
-    picture(options?: { size?: "shown" | "wide" | "square"; theme?: "light" | "dark"; drawings?: boolean }): string;
+    /** A picture laid out for a post, with the name, the days shown and the credit: "wide" 1200 x 630, "square" 1080 x 1080, or the size on screen.
+     * In 3D it is the 3D picture as the reader sees it, in the middle of that size; flat: true gives the flat chart, which theme and drawings are for. */
+    picture(options?: { size?: "shown" | "wide" | "square"; theme?: "light" | "dark"; drawings?: boolean; flat?: boolean }): string;
     /** The link the Share window gives for the chart as it is: options.share.url's, or the page's address ("" without one). */
     shareLink(options?: { drawings?: boolean }): string;
-    /** Opens the Share window, also with toolbar: false; nothing with share: false. */
-    share(): Chart;
+    /** Opens the Share window, also with toolbar: false; nothing with share: false. In 3D it has the 3D picture, unless flat is true. */
+    share(options?: { flat?: boolean }): Chart;
     resize(): Chart;
     /** Draws now what is waiting for the next frame. */
     flush(): Chart;

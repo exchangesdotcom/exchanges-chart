@@ -13,7 +13,7 @@
   <button data-type="bars">OHLC bars</button>
 </p>
 <div id="chart" style="height: 440px"></div>
-<script src="https://chart.info/lib/1.16.0/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.17.0/exchanges-chart.min.js"></script>
 <script>
   // One row a day: time, open, high, low, close, volume. Most exchanges answer in this shape.
   const rows = madeUpRows(250);
@@ -25,7 +25,8 @@
     period: "6M",                                          // what it shows first
     colors: { up: "#0b6e99", down: "#d2452d" },            // rising and falling candles
     indicators: [{ type: "sma", n: 20 }],                  // an average of 20 days
-    wheel: "ctrl"                                          // the page scrolls past the chart
+    wheel: "ctrl",                                         // the page scrolls past the chart
+    view3d: "flat"                                         // leave this out, and the chart opens in 3D
   });
 
   document.querySelector("#styles").addEventListener("click", event => {

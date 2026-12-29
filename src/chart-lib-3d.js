@@ -1,7 +1,8 @@
 // The free chart library's 3D file (22 December 2026): exchanges-chart.3d.min.js, an add-on file for either build of the
 // library (LIB_ADDONS in scripts/build.mjs), so that a page without 3D loads nothing of it. It holds the 3D chart
 // (src/chart-3d.js), a price chart's 3D view (src/chart-view3d.js), the 3D / 2D button (src/chart-view3d-door.js, which
-// registers itself) and their stylesheet (public/chart3d.css). Every chart made after it is loaded has the button;
+// registers itself), how a chart opens (src/chart-lib-open3d.js) and their stylesheet (public/chart3d.css). Every chart made after it
+// is loaded opens in 3D and has the button (options.view3d: "flat" or false otherwise). Since version 1.17 the whole library fetches this file by itself;
 // chart.view3d() (src/chart-lib.js) turns a chart from code. The words of the 3D chart join the chart's own, each name
 // after "e3_", so that options.labels and ExchangesChart.words() hold every word. Plain ES5.
 //
@@ -25,7 +26,7 @@
 import { ecAddon } from "./chart-engine.js";
 import { eclShareOf, eclTheme, eclPageCss, eclUseSurface, eclSetVar, eclLocale, eclFixed, ECL_BASE, ECL_VERSION } from "./chart-lib.js";
 import { e3Create, e3Labels, e3NiceTicks } from "./chart-3d.js";
-import { evAddon } from "./chart-view3d.js";
+import { eoAddon } from "./chart-open3d.js";
 
 var ECS_MAX = 200;
 var ECS_VARS = { background: "--e3-bg", text: "--e3-ink", muted: "--e3-muted", grid: "--e3-line", up: "--e3-rise", down: "--e3-fall", accent: "--e3-accent", font: "--e3-font" };
@@ -192,11 +193,14 @@ function eclSurface(target, options) {
 }
 
 ecAddon({
-  name: "lib3d",
+  name: "lib3d", quiet: true, // nothing on the toolbar: a chart that takes it later keeps the interval menu that the library put there
   setup: function (h) { var W = e3Labels(); for (var k in W) h.words.push(["e3_" + k, W[k].text, W[k].note]); },
   make: function () { return {}; }
 });
-ecAddon(evAddon);
+// With the button's chart, the 3D view as the site has it: the buttons that rest in 3D lead to the flat chart, and the pictures are those seen.
+eoAddon.lib = eoAddon.quiet = true;
+eoAddon.sharer = function () { return ecAddon.of("share"); };
+ecAddon(eoAddon);
 eclUseSurface(eclSurface);
 
 export { eclSurface, ecsData, ecsBase, ecsWriter };

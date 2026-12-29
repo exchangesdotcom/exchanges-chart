@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Chart } from "exchanges-chart/react";
+import "exchanges-chart/3d";   // the chart opens in 3D; with view3d: false in its options it needs no 3D file
 import { bars } from "./bars.js";
 
 // Made once, outside the component: a new object at every render would be read again every time.

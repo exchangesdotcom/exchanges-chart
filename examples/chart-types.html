@@ -19,14 +19,15 @@
   </select>
 </p>
 <div id="chart" style="height: 420px"></div>
-<script src="https://chart.info/lib/1.16.0/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.17.0/exchanges-chart.min.js"></script>
 <script>
   const chart = ExchangesChart.create("#chart", {
     name: "My market (made up)",
     data: madeUpBars(500),
     type: "renko",
     typeSettings: { renko: { mode: "atr", n: 14 } },   // a brick as high as the usual move
-    wheel: "ctrl"
+    wheel: "ctrl",
+    view3d: "flat"                                     // 3D draws every type as candles
   });
 
   document.querySelector("#type").addEventListener("change", event => {

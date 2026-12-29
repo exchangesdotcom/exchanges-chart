@@ -51,7 +51,7 @@ import { ecuFeeds } from "./chart-feeds.js";
 
 // The version, as semantic versioning has it: a fix raises the third number, an addition the second, and a change that
 // would break a page's code the first (and the folder: /lib/v2/). scripts/build.mjs reads this line.
-var ECL_VERSION = "1.16.0";
+var ECL_VERSION = "1.17.0";
 // The library's stylesheet (public/chart.css and src/chart-lib.css), handed in by the build (eclUseCss); injected once
 // per page into <head> unless the page asks not to (options.css false) because it links /lib/v1/exchanges-chart.css.
 var eclCss = "";
@@ -284,10 +284,6 @@ function eclBucket(t, R, Z) {
   else { var dt = new Date(lt), mi = dt.getUTCFullYear() * 12 + dt.getUTCMonth(); mi -= mi % R.n; s = Date.UTC(Math.floor(mi / 12), mi % 12, 1); }
   return s - ecOffset(Z, s - off);
 }
-// An interval's name in the menu, from the chart's words.
-function eclResName(R, W) {
-  return eciName(R, W); // R5-data: the engine's own menu writes the same
-}
 
 // ======================================================================================================================
 // 3. Themes
@@ -465,7 +461,7 @@ function eclCreate(target, options) {
     for (var i = 0; i < resList.length; i++) {
       var op = doc.createElement("option");
       op.value = resList[i].code;
-      op.textContent = eclResName(resList[i], W);
+      op.textContent = eciName(resList[i], W);
       // R5-data: without a datafeed there is nothing finer than the bars handed in, nor what they cannot give exactly.
       if (!feed && baseRes() && !eciCan(baseRes(), eciRes(resList[i].code))) op.disabled = true;
       sel.appendChild(op);
@@ -1305,4 +1301,4 @@ var ExchangesChart = {
 ecAddon(ecpAddon);
 ecpUseTime(eclTime);
 
-export { ExchangesChart, ECL_VERSION, eclFixed, ECL_PASS, ECL_EXT, ECL_EVENTS, ECL_TOKENS, ECL_BASE, ECL_RES_DEFAULT, eclCreate, eclTime, eclRow, eclColumns, eclMine, eclRes, eclResOf, eclBucket, eclResName, eclTheme, eclToken, eclRandomWalkFeed, eclUseCss, eclAddCss, eclPageCss, eclUseSurface, eclSetVar, eclLocale, eclShareOf };
+export { ExchangesChart, ECL_VERSION, eclFixed, ECL_PASS, ECL_EXT, ECL_EVENTS, ECL_TOKENS, ECL_BASE, ECL_RES_DEFAULT, eclCreate, eclTime, eclRow, eclColumns, eclMine, eclRes, eclResOf, eclBucket, eclTheme, eclToken, eclRandomWalkFeed, eclUseCss, eclAddCss, eclPageCss, eclUseSurface, eclSetVar, eclLocale, eclShareOf };

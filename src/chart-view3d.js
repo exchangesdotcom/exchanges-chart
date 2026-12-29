@@ -1,8 +1,8 @@
 // The 3D view of a price chart (22 December 2026): what the 3D button above a chart opens. An add-on of the price chart
 // (src/chart-engine.js, section 18; ecAddon or handle.use()) drawn with the site's 3D chart (src/chart-3d.js), and like it
 // plain ES5 with no outside code. scripts/build.mjs wraps this file as public/chartview3d.js (window.EXV3) on top of
-// window.EXC3; public/app.js fetches both, with public/chart3d.css, when a reader first presses the button
-// (src/chart-view3d-door.js). Every exported name starts ev.
+// window.EXC3; public/chartdoors.js fetches both, with public/chart3d.css, for the first chart shown in 3D
+// (src/chart-view3d-door.js, src/chart-open3d.js). Every exported name starts ev.
 //
 // It shows the bars the flat chart has in view, so the period buttons, the Interval menu and the Compare menu work as
 // before and the picture follows them. Three pictures:
@@ -17,17 +17,20 @@
 // t2, price2, up }], levels: [{ price, text, tag, color, solid }] }, tag the price
 // as it is written: the orders, positions and fills of src/chart-trade.js).
 // So has it the reader's drawings, and the tools to make and change them (src/chart-draw3d.js; docs/areas/charts/drawings-3d.md).
+// And so have its indicators: on the prices, or in a storey under them (src/chart-ind3d.js; docs/areas/charts/indicators-3d.md).
 // The sums (evCandles, evRibbons, evVolume) are plain functions that the tests call without a page.
 //
 // The 3D chart's own words come from options.labels3d (a table or a function that gives one), else from the chart's own
 // words of the same names after "e3_" (src/chart-lib-3d.js puts them there), else in English. The event "view3d" says
-// which picture is shown, "" for the flat chart.
+// which picture is shown, "" for the flat chart. The events "crosshair" and "click" come from the 3D chart as they do from the flat one (since
+// 29 December 2026): with the candle's own figures where bars are joined, and with the price at the plane through the middle of the candles.
 //
 // handle.view3d: open(which), close(), toggle(), isOpen(), view() (the picture shown), chart() (the 3D chart's handle).
-// The chart opens in 2D every time; nothing of the 3D view is kept.
+// A chart opens in 2D and nothing of the 3D view is kept, unless a page asks for more, as the site's, the widgets' and the library's do (src/chart-open3d.js).
 
 import { e3Create } from "./chart-3d.js";
-import { ed3Make } from "./chart-draw3d.js";
+import { ed3Make, ed3Show } from "./chart-draw3d.js";
+import { ei3Make } from "./chart-ind3d.js";
 
 var EV_WORDS = [
   ["v3Region", "3D view of {name}", "accessible name of the 3D view of a price chart; {name}: the market, as Bitcoin"],
@@ -138,10 +141,10 @@ var evAddon = {
   make: function (ctx, handle) {
     var panel = null, invite = null, V = null, which = "price", sig = "", timer = 0, offs = [], ro = null, fmts = {}, cur = null, note = "";
     // The drawings, in the picture of the price. A tool chosen over another picture leads there.
-    var drawn = ed3Make(ctx, {
+    var host = {
       V: function () { return V; }, price: function () { return which === "price"; }, toPrice: function () { which = "price"; sig = ""; draw(); tell(); },
-      bars: function () { return which === "price" ? cur : null; }
-    });
+      bars: function () { return which === "price" ? cur : null; }, h: function () { return evH; }, placed: function () { if (V) { studied.place(); if (studied.moved()) soon(); } }
+    }, drawn = ed3Make(ctx, host), studied = ei3Make(ctx, host, drawn);
 
     function W() { return ctx.W(); }
     function src() { var S = ctx.src(); return S && S.n ? S : null; }
@@ -197,15 +200,19 @@ var evAddon = {
       out.sig = s.join(",") + "/" + out.links.length;
       return out;
     }
+    // The candle of K that holds time t, or -1.
+    var at0 = null;
+    function colOf(S, K, at, t) {
+      if (!(t >= S.t[at[0]]) || t > S.t[at[1]] + S.step * 1.5) return -1;
+      var bar = evH.atOrBefore(S.t, S.n, t), lo = 0, hi = K.t.length - 1, b = S.t[bar];
+      while (lo < hi) { var m = (lo + hi) >> 1; if (K.t[m] >= b) hi = m; else lo = m + 1; }
+      return lo;
+    }
     // The same for the candles K (each named by its last bar's time) of the bars at[0] to at[1].
     function placed(S, K, at) {
-      var X = scene(), from = S.t[at[0]], to = S.t[at[1]] + S.step * 1.5, out = { marks: [], links: [], levels: [], texts: {} }, k;
-      function col(t) {
-        if (!(t >= from) || t > to) return -1;
-        var bar = evH.atOrBefore(S.t, S.n, t), lo = 0, hi = K.t.length - 1, b = S.t[bar];
-        while (lo < hi) { var m = (lo + hi) >> 1; if (K.t[m] >= b) hi = m; else lo = m + 1; }
-        return lo;
-      }
+      var X = scene(), out = { marks: [], links: [], levels: [], texts: {} }, k;
+      function col(t) { return colOf(S, K, at, t); }
+      at0 = at;
       for (k = 0; k < X.marks.length; k++) {
         var m = X.marks[k], c = col(m.t);
         if (c < 0) continue;
@@ -217,19 +224,20 @@ var evAddon = {
       return out;
     }
     function drawPrice(S, at) {
-      var w = ctx.stage.clientWidth || 640, max = evH.clamp(Math.floor(w / 6), 40, 190), K = evCandles(S, at[0], at[1], max), W1 = W(), P = placed(S, K, at);
+      var w = ctx.stage.clientWidth || 640, max = evH.clamp(Math.floor(w / 6), 40, 190), K = evCandles(S, at[0], at[1], max), W1 = W(), P = placed(S, K, at), plan;
       cur = K;
       drawn.fresh();
+      plan = studied.plan(S, K, at, high(1.4));
       K.on = P;
       note = !S.hasOHLC ? W1.v3Closes : K.size > 1 ? evFill(W1.v3Joined, { n: evH.fmtNum(K.size, 0, ctx.o().locale) }) : "";
       set({
         home: { yaw: -0.32, pitch: 0.24 }, tone: S.hasOHLC ? "" : "accent", value: function (v) { return ctx.priceText(v); }, tick: tickPrice,
         cell: function (r, j) {
           var up = K.c[j] - (S.hasOHLC ? K.o[j] : j ? K.c[j - 1] : K.c[j]);
-          return { head: longDate(K.t[j], S.step), value: ctx.priceText(K.c[j]), dir: up, more: (S.hasOHLC ? [[W1.o, ctx.priceText(K.o[j])], [W1.h, ctx.priceText(K.h[j])], [W1.l, ctx.priceText(K.l[j])], [W1.c, ctx.priceText(K.c[j])]] : []).concat((P.texts[j] || []).slice(0, 4)) };
+          return { head: longDate(K.t[j], S.step), value: ctx.priceText(K.c[j]), dir: up, more: (S.hasOHLC ? [[W1.o, ctx.priceText(K.o[j])], [W1.h, ctx.priceText(K.h[j])], [W1.l, ctx.priceText(K.l[j])], [W1.c, ctx.priceText(K.c[j])]] : []).concat((P.texts[j] || []).slice(0, 4), studied.rows(j)) };
         }
       }, {
-        form: S.hasOHLC ? "candles" : "ribbons", fit: true, marks: P.marks, links: P.links, levels: P.levels, z: [K.c], o: K.o, h: K.h, l: K.l, x: wide(), depth: S.hasOHLC ? 0.28 : 0.4, tall: high(1.4),
+        form: S.hasOHLC ? "candles" : "ribbons", fit: true, marks: P.marks, links: P.links, levels: P.levels, z: [K.c], o: K.o, h: K.h, l: K.l, x: wide(), depth: S.hasOHLC ? 0.28 : 0.4, tall: plan.tall, below: plan.below, room: plan.room, top: plan.top,
         cols: dates(K.t, S.step), colsLong: longDates(K.t, S.step), rows: ["\u00a0"], rowsLong: [ctx.chartName()], title: ctx.chartName(), rowName: W1.v3Price, colName: W1.date
       });
     }
@@ -290,7 +298,7 @@ var evAddon = {
     // What the picture depends on, as a text: drawn again only when it changes.
     function state(S, at) {
       var C = ctx.compares(), k, s = [which, S.n, S.t[S.n - 1], S.c[S.n - 1], at[0], at[1], S.step, S.hasOHLC, S.hasVol, ctx.stage.clientWidth, ctx.stage.clientHeight, ctx.chartName(), ctx.o().locale].join("|");
-      if (which === "price") s += "|" + scene().sig;
+      if (which === "price") s += "|" + scene().sig + studied.sig();
       for (k = 0; which === "compare" && k < C.length; k++) s += "|" + C[k].name + C[k].raw.t.length + "," + C[k].raw.c[C[k].raw.c.length - 1];
       return s;
     }
@@ -308,6 +316,45 @@ var evAddon = {
         if (which === "volume") drawVolume(S, at); else if (which === "compare") drawCompare(S, at); else drawPrice(S, at);
       }
       invite.hidden = !(which === "compare" && !ctx.compares().length);
+      studied.place();
+    }
+    // ---- the events "crosshair" and "click", as the flat chart sends them ----
+    // The bar that column j of the picture ends with: [its index on the chart, its values]. In the picture of the price they are the
+    // candle's as it is drawn: of all its bars where several are joined, with the change since the candle before.
+    function barOf(j) {
+      var S = src(), K = which === "price" ? cur : null, t = cur && j >= 0 ? cur.t[j] : NaN, D = ctx.D(), i, v, k, g;
+      if (!S || !evOk(t) || !D.n) return null;
+      i = evH.clamp(Math.round(ctx.indexAtTime(t)), 0, D.n - 1);
+      v = ctx.valuesAt(i);
+      if (v && K && K.size > 1) {
+        if (S.hasOHLC) { v.o = K.o[j]; v.h = K.h[j]; v.l = K.l[j]; }
+        v.c = K.c[j];
+        v.change = j ? K.c[j] - K.c[j - 1] : NaN; v.pct = j && K.c[j - 1] ? (K.c[j] / K.c[j - 1] - 1) * 100 : NaN;
+        for (g = K.groups[j], k = g[0], v.v = NaN; k <= g[1]; k++) if (S.v && evOk(S.v[k])) v.v = (evOk(v.v) ? v.v : 0) + S.v[k];
+      }
+      return v ? [i, v] : null;
+    }
+    var pointed = false;
+    function point(h) {
+      var b = h ? barOf(h.col) : null;
+      if (!b && !pointed) return;
+      pointed = !!b;
+      ctx.emit("crosshair", b ? b[0] : -1, b ? b[1] : null);
+    }
+    // hit: a drawing, one of the page's markers, or the candle, as src/chart-ext.js names them on the flat chart. x and y are on the 3D drawing.
+    function click(e) {
+      var b = barOf(e.col), v = b && b[1], S = src(), g = V._state(), price = which === "price", d = price ? drawn.under(e, e.by === "touch") : null, P = ctx.page().markers, k, m, c, q, hit = { kind: "none" };
+      if (!S) return;
+      if (d) hit = { kind: "drawing", id: d.id, type: d.type };
+      else if (price && v) hit = { kind: "bar", index: b[0], time: v.t, open: v.o, high: v.h, low: v.l, close: v.c };
+      for (k = 0; !d && price && g.CAM && k < P.length; k++) {
+        m = P[k]; c = colOf(S, cur, at0, m.t);
+        if (c < 0) continue;
+        q = ed3Show(g.CAM, g.geo.colX[c], (evOk(m.price) ? m.price : cur.c[c]) * g.geo.ky, 0);
+        if (Math.abs(q[0] - e.x) < 12 && Math.abs(q[1] + (m.side === "buy" ? 9 : m.side === "sell" ? -9 : 0) - e.y) < 12) hit = { kind: "marker", series: null, index: evH.atOrBefore(ctx.D().t, ctx.D().n, m.t), time: m.t };
+      }
+      q = price ? drawn.priceAt(e) : null;
+      ctx.emit("click", { x: e.x, y: e.y, by: e.by, area: v || evOk(q) ? "plot" : "", pane: price ? "price" : null, index: b ? b[0] : -1, time: v ? v.t : null, price: evOk(q) ? q : v && price ? v.c : null, hit: hit });
     }
     function soon() { if (panel && !timer) timer = ctx.later(draw, 60); }
 
@@ -341,17 +388,19 @@ var evAddon = {
       ctx.root.classList.add("ec-3d");
       V = e3Create(host, {
         credit: o.credit || null,
-        height: "fill", theme: "site", layer: drawn.layer, locale: o.locale || "en", labels: L || own3d(W1), fit: "view", dist: 10, narrow: 720, wheel: o.wheel === "ctrl" || o.wheel === "off" ? o.wheel : "zoom",
+        height: "fill", theme: "site", layer: studied.layer, locale: o.locale || "en", labels: L || own3d(W1), fit: "view", dist: 10, narrow: 720, wheel: o.wheel === "ctrl" || o.wheel === "off" ? o.wheel : "zoom",
         picture: function () { var c = ctx.credits(); return [c[0]].concat(c[1] || []).filter(Boolean).join(" \u00b7 "); }
       });
       offs.push(V.on("view", function (id) { which = id; sig = ""; draw(); tell(); ctx.announce(id === "price" ? W().v3PriceTip : id === "volume" ? W().v3VolTip : W().v3CmpTip); }));
       offs.push(V.on("options", function (x) { if (x.mode) volMode = x.mode; }));
+      offs.push(V.on("hover", point));
+      offs.push(V.on("click", click));
       offs.push(handle.on("range", soon));
-      ctx.on(panel, "keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); if (!drawn.step()) close(true); } });
+      ctx.on(panel, "keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); if (!studied.step()) close(true); } });
       if (ctx.win.ResizeObserver) { ro = new ctx.win.ResizeObserver(soon); ro.observe(ctx.stage); }
       sig = ""; shown = "";
-      draw();
       drawn.on(V._parts.stage);
+      draw();
       ctx.refreshToolbar();
       tell();
     }
@@ -362,27 +411,33 @@ var evAddon = {
       for (var k = 0; k < offs.length; k++) offs[k]();
       offs = [];
       drawn.off();
+      studied.off();
       V.destroy();
       if (panel.parentNode) panel.parentNode.removeChild(panel);
       panel = invite = V = null;
       ctx.stage.style.visibility = "";
       ctx.root.classList.remove("ec-3d");
+      point(null);
+      ctx.want(true); // the time left in the last bar stood still meanwhile
       ctx.refreshToolbar();
       tell();
       if (focus) { var b = ctx.bar.querySelector ? ctx.bar.querySelector(".ec-v3-btn") : null; if (b && b.focus) b.focus(); }
     }
     handle.view3d = {
       open: open, close: function () { close(false); }, toggle: function () { if (panel) close(false); else open(); }, isOpen: function () { return !!panel; },
-      view: function () { return which; }, chart: function () { return V; }, _data: function () { return cur; }
+      view: function () { return which; }, chart: function () { return V; }, _data: function () { return cur; }, _indicators: function () { return studied._of(); }
     };
     // The toolbar's buttons that work on the flat chart alone rest while it is out of sight.
-    var REST = ["type", "ind", "replay", "log", "pct", "auto", "save", "reset"];
+    var REST = ["type", "replay", "log", "pct", "auto", "save", "reset"];
     // What has the focus or lies open over the chart closes itself: a menu, a dialog, the buttons over a drawing, a note being typed.
-    function owns(t) { return !!ctx.openMenu() || !!(t && t.closest && ctx.root.contains(t) && t.closest(".ec-ovl,.ecv-dlg,.ec-dbar,.ec-note-in,.ec-mv")); }
+    function owns(t) { return !!ctx.openMenu() || !!(t && t.closest && ctx.root.contains(t) && t.closest(".ec-ovl,.ecv-dlg,.ec-shr,.ec-dbar,.ec-note-in,.ec-mv")); }
     return {
       data: function () { soon(); },
       // R8-faults: Escape with the focus outside the picture (the button that opened it, or nowhere) too.
-      escape: function (t) { if (!panel || panel.contains(t) || owns(t)) return false; if (!drawn.step()) close(true); return true; },
+      escape: function (t) { if (!panel || panel.contains(t) || owns(t)) return false; if (!studied.step()) close(true); return true; },
+      inds: function () { soon(); }, // indicators added, changed, or worked out at last
+      // An indicator added, changed or removed over another picture is seen in that of the price.
+      event: function (name, a) { if (panel && name === "options" && a && a.indicators && which !== "price") host.toPrice(); },
       rescene: function () { soon(); }, // other markers, lines, orders, positions or fills
       colors: function () { if (panel) ctx.later(function () { if (V) { sig = ""; V.setOptions({ theme: "site" }); soon(); } }, 0); },
       options: function (part) { if (panel && ("labels" in part || "locale" in part || "name" in part)) { sig = ""; soon(); } },
@@ -390,7 +445,7 @@ var evAddon = {
         if (!panel) return;
         var TB = ctx.TB(), k, ax = TB.ax || [];
         for (k = 0; k < REST.length; k++) if (TB[REST[k]]) TB[REST[k]].disabled = true;
-        for (k = 0; k < ax.length; k++) ax[k].disabled = true;
+        for (k = 0; k < ax.length; k++) if (!ax[k].ec3d) ax[k].disabled = true; // ec3d: a button that works here too
         drawn.check();
         soon();
       },

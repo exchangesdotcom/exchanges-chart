@@ -2625,6 +2625,8 @@ function ecvMake(ctx, handle) {
       if (any) drawHandles(p, c);
       if (!!ctx.paneMaxed() !== !!restoreEl) syncRestore();
     },
+    // For the 3D view (src/chart-ind3d.js), whose list of indicators then holds one alone.
+    ink: function (x) { out[x.after ? "paint" : "under"](x.p, x.c); },
     down: function (pt, z, e, touch) {
       if (pick) { if (z && z.k === "plot") { pickAt(ctx.idxAt(pt.x)); return true; } return false; }
       var h = handleAt(pt, z, touch);

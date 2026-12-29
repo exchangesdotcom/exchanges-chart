@@ -2615,7 +2615,8 @@ function ecrTrading(ctx, chart, first) {
   watchStale();
   ctx.relayout();
   want(ECR_F.all);
-  return { api: api, hooks: function () { return hooks; } };
+  // trades(): a broker takes orders from this chart, so that it opens flat (src/chart-open3d.js): not a chart that only shows orders.
+  return { api: api, hooks: function () { return hooks; }, trades: function () { for (var k in broker) if (typeof broker[k] === "function") return true; return false; } };
 }
 
 // ======================================================================================================================
@@ -2630,11 +2631,12 @@ var ecrAddon = {
     var T = null, out = {}, names = ["data", "range", "tags", "paint", "over", "down", "move", "up", "hover", "key", "say", "commands", "options", "scene", "escape"];
     handle.trading = function (o) {
       if (o === null) { if (T) T.api.destroy(); T = null; return null; }
-      if (T) { if (o) T.api.setOptions(o); return T.api; }
-      T = ecrTrading(ctx, handle, o || {});
+      if (!T) T = ecrTrading(ctx, handle, o || {}); else if (o) T.api.setOptions(o);
+      ctx.ask("rescene"); // a chart that turned to 3D by itself goes back when a broker comes
       return T.api;
     };
     names.forEach(function (n) { out[n] = function (a, b, c, d) { var f = T ? T.hooks()[n] : null; return f ? f(a, b, c, d) : n === "range" ? null : n === "hover" ? "" : false; }; });
+    out.trades = function () { return !!T && T.trades(); };
     out.close = function () { if (T) T.api.destroy(); T = null; };
     return out;
   }

@@ -209,6 +209,13 @@
 /* So do the buttons over a selected drawing, the box to type a note, the bar of a drawing moved with the keyboard and the hints. */
 .ec-3d .ec-dbar,.ec-3d .ec-note-in,.ec-3d .ec-mv,.ec-3d .ec-hint.ec-show{visibility:visible}
 .ec-3d .ec-hint{z-index:8}
+/* The names of the indicators, with their figures and their menus, over the picture of the price (src/chart-ind3d.js places them); the
+   market's own row stays out of sight. And the hint that asks for a bar, and the button that brings all panes back. */
+.ec-3i .ec-legends{visibility:visible;z-index:7}
+.ec-3i .e3-tip-k{max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec-3i .e3-tip-m span:nth-child(2n){white-space:normal}
+.ec-3i .ec-lg-main,.ec-3i .ec-lg-cmp{visibility:hidden}
+.ec-3d .ecv-hint,.ec-3i .ecv-restore{visibility:visible;z-index:8}
 /* In the developers' library (src/chart-lib.css), where the flat chart's mark shows whatever its place does: the 3D
    view's own mark stands in for it, as firmly. */
 .ecl.ec-3d .ec-credit{display:none!important}
@@ -229,3 +236,8 @@
 .ec-v3-invite[hidden]{display:none}
 .ec-v3-choose{color:var(--ec-bg);background:var(--ec-accent)}
 .ec-v3-choose:hover{color:var(--ec-bg);background:color-mix(in srgb,var(--ec-accent) 86%,var(--ec-ink))}
+/* A price chart that turns to 3D by itself (src/chart-open3d.js): the 3D picture comes over the flat one, which stays until then. */
+.ec-3d-in .ec-v3{animation:ec-3d-in .24s ease-out}
+.ec-3d-in .ec-stage{visibility:visible!important}
+@keyframes ec-3d-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ec-3d-in .ec-v3{animation:none}}

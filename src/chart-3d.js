@@ -25,10 +25,14 @@
 //       sell's over it, or a dot), links [{ col, value, col2, value2, up }] (a dotted line from an entry to its exit) and
 //       levels [{ value, text, price, color, solid }] (a line at a price across the chart, its name and price at the right; where
 //       there is little room the name is cut, never the price). One farther from the
-//       figures than half their range is left out, so that it does not flatten them.
+//       figures than half their range is left out, so that it does not flatten them. room: [lowest, highest], figures besides that the
+//       axis makes room for. below: { h, ticks: [{ down, text }] }, for a layer: h world units under the floor that belong to it, for
+//       storeys of its own (a price chart's indicators, src/chart-ind3d.js), and the figures at their left edge, each down under the floor.
+//       top: px kept free over the drawing besides, for names of the page's that lie there in several rows.
 //   v.setOptions(partial)    any option (see E3_DEFAULTS); redraws
 //   v.on("hover", fn)        fn({ row, col, rowLabel, colLabel, value, source }) or fn(null); returns a function that
-//                            stops listening. Also "options" ({ mode } or { autoRotate }) when the reader changes one.
+//                            stops listening. Also "options" ({ mode } or { autoRotate }) when the reader changes one, and "click"
+//                            ({ row, col, x, y, by: "mouse" | "touch" | "key" }; row and col -1 beside the figures; x and y on the drawing).
 //   v.toPNG()                a data: address of the chart as drawn, with its title, colour scale and credit
 //   v.getView() / v.setView({ yaw, pitch, zoom })   the camera, in radians
 //   v.resize() / v.flush() / v.destroy()
@@ -47,7 +51,7 @@
 // none); the page opens the window (echShare3 in src/chart-share.js), which draws on handle.canvas(); layer (what else is painted among
 // candles or a single ribbon and takes a part of the pointer and the keys: a price chart's drawings, src/chart-draw3d.js. None of its functions
 // is asked for by a chart without one: first(c), cell(c, j, when), last(c), words(c), names(), over(c), down, move, up, tap, dbl, pinch, cursor,
-// leave, key, hover, busy, pic).
+// leave, key, hover, busy, pic; and, with grid.below, below(c) and pick(x, y)).
 // Three for how bars look (27 December 2026), each off unless asked for: barShape "tube" (round bars; "box"); rowColors, a list with a
 // colour for each row of bars, or a list of colours from the smallest figure to the largest, null for the usual ones (the colour key
 // then has a scale for each row, up to E3_KEYS); shades "strong" (from pale to dark, so that figures are told apart by their colour;
@@ -380,10 +384,12 @@ function e3Grid(g) {
   function near(v) { if (!one || !hsOk(v) || v < a0 || v > a1) return false; vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); return true; }
   function some(list, ok) { var out = [], k; for (k = 0; list && k < list.length && out.length < 400; k++) if (list[k] && ok(list[k])) out.push(list[k]); return out; }
   function col(x) { return x >= 0 && x < C; }
+  // room: [lowest, highest] figure besides that the axis makes room for; whoever asks for it has held it near the figures (src/chart-ind3d.js).
+  if (one && g.room && hsOk(g.room[0]) && hsOk(g.room[1])) { vmin = Math.min(vmin, g.room[0]); vmax = Math.max(vmax, g.room[1]); }
   var marks = some(g.marks, function (m) { return col(m.col) && near(m.value); }), levels = some(g.levels, function (l) { return near(l.value); });
   var links = some(g.links, function (l) { return col(l.col) && col(l.col2) && near(l.value) && near(l.value2); });
   return {
-    marks: marks, links: links, levels: levels,
+    marks: marks, links: links, levels: levels, below: one && g.below && g.below.h > 0 ? g.below : null, top: one && g.top > 0 ? g.top : 0,
     form: form, K: K, fit: !!form && !!g.fit, colors: form === "ribbons" && g.colors ? g.colors : null,
     x: g.x > 0 ? e3Clamp(g.x, 0.5, 6) : 0, depth: g.depth > 0 ? e3Clamp(g.depth, 0.1, 4) : 0, tall: g.tall > 0 ? e3Clamp(g.tall, 0.3, 3) : E3_HEIGHT,
     R: R, C: C, z: z, rows: rows, cols: cols, rowsLong: rowsLong, colsLong: colsLong,
@@ -784,6 +790,8 @@ function e3Create(el, options) {
     // y0: the figure that stands at height 0: zero itself, or the lowest tick where the axis starts near the figures.
     var T = G.fit ? e3NiceTicks(G.vmin, G.vmax, 5) : e3NiceTicks(Math.min(0, G.vmin), Math.max(allNought() ? 1 : 0, G.vmax), 5), ky = G.tall / (T.hi - T.lo), y0 = G.fit ? T.lo : 0;
     geo = { ok: true, X: X, Z: Z, cw: cw, cd: cd, colX: colX, rowZ: rowZ, ticks: T, ky: ky, y0: y0, yLo: (T.lo - y0) * ky, yHi: (T.hi - y0) * ky, mode: mode() };
+    // The foot of the whole: under the floor stand the storeys of the layer, where it has any (grid.below).
+    geo.foot = geo.yLo - (G.below ? G.below.h : 0);
     if (geo.mode === "candles") buildCandles();
     else if (geo.mode === "ribbons") buildRibbons();
     else if (geo.mode === "bars") buildBars();
@@ -935,12 +943,12 @@ function e3Create(el, options) {
   // centre of its picture (perspective makes the near side larger, so the picture is not even about the target).
   // (With o.fit "view", seen from the one turn given instead.)
   function fitAt(pitch, yaw) {
-    var ty = (geo.yLo + geo.yHi) / 2, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, p = [0, 0, 0];
+    var ty = (geo.foot + geo.yHi) / 2, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, p = [0, 0, 0];
     var one = o.fit === "view";
     for (var a = 0; a < (one ? 1 : 12); a++) {
       var C0 = e3Camera({ yaw: one ? yaw : a * Math.PI / 6, pitch: pitch, dist: dist(), scale: 1, ty: ty });
       for (var k = 0; k < 8; k++) {
-        e3Project(C0, (k & 1 ? 0.5 : -0.5) * geo.X, k & 2 ? geo.yHi : geo.yLo, (k & 4 ? 0.5 : -0.5) * geo.Z, p);
+        e3Project(C0, (k & 1 ? 0.5 : -0.5) * geo.X, k & 2 ? geo.yHi : geo.foot, (k & 4 ? 0.5 : -0.5) * geo.Z, p);
         if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
       }
     }
@@ -948,18 +956,19 @@ function e3Create(el, options) {
     // Seen from one turn (o.fit "view") the labels' own widths say how much room each side needs: the figures of the axis on
     // the left, the ribbons' names beside their near end.
     // The mark in the corner has a row of its own there, on a narrow drawing, so that it covers no date.
-    L.left = L.side = 0; L.foot = one && L.W < 560 ? 24 : 0;
+    L.left = L.side = 0; L.foot = one && L.W < 560 ? 24 : 0; L.top = one ? Math.min(G.top, L.H * 0.3) : 0;
     var room = L.W - 2 * padX, q;
     if (one && bctx) {
       bctx.font = font(11, 0);
       for (q = 0; q < geo.ticks.ticks.length; q++) L.left = Math.max(L.left, textW(bctx, tickText(geo.ticks.ticks[q])) + 14);
+      for (q = 0; G.below && q < G.below.ticks.length; q++) L.left = Math.max(L.left, textW(bctx, G.below.ticks[q].text) + 14);
       if (G.R > 1) for (q = 0; q < G.R; q++) L.side = Math.max(L.side, textW(bctx, clip(G.rows[q], 18)) + 14);
       bctx.font = font(11, 600);
       for (q = 0; q < G.levels.length; q++) L.side = Math.max(L.side, textW(bctx, levelText(bctx, G.levels[q])) + 14);
       L.left = Math.min(L.left, L.W * 0.3); L.side = Math.max(16, Math.min(L.side, L.W * (G.levels.length ? 0.36 : 0.26)));
       room = L.W - L.left - L.side;
     }
-    return { fit: Math.max(10, Math.min(room / ((x1 - x0) || 1), (L.H - 2 * padY - L.foot) / ((y1 - y0) || 1))), mx: (x0 + x1) / 2, my: (y0 + y1) / 2 };
+    return { fit: Math.max(10, Math.min(room / ((x1 - x0) || 1), (L.H - 2 * padY - L.foot - L.top) / ((y1 - y0) || 1))), mx: (x0 + x1) / 2, my: (y0 + y1) / 2 };
   }
   // The scale is the one that fits at the home tilt, so turning and tilting do not change the size, except that a
   // tilt that would no longer fit (looking from high above) shrinks it to fit; the picture stays centred at any tilt.
@@ -991,9 +1000,9 @@ function e3Create(el, options) {
     if (geo.ok) fitPitch();
     var sc = (geo.ok ? L.scale : L.fit) * cam.zoom;
     low = cam.pitch < E3_ABOVE;
-    over = Math.sin(cam.pitch) + (geo.ok ? (geo.yHi - geo.yLo) / 2 / dist() : 0);
+    over = Math.sin(cam.pitch) + (geo.ok ? (geo.yHi - geo.foot) / 2 / dist() : 0);
     if (under ? over > E3_EDGE : over < -E3_EDGE) under = !under;
-    CAM = e3Camera({ yaw: cam.yaw, pitch: cam.pitch, dist: dist(), scale: sc, cx: middleX() / 2 - L.mx * sc, cy: (L.H - footH()) / 2 - L.my * sc, ty: geo.ok ? (geo.yLo + geo.yHi) / 2 : 0 });
+    CAM = e3Camera({ yaw: cam.yaw, pitch: cam.pitch, dist: dist(), scale: sc, cx: middleX() / 2 - L.mx * sc, cy: (L.H - footH() + (L.top || 0)) / 2 - L.my * sc, ty: geo.ok ? (geo.foot + geo.yHi) / 2 : 0 });
     // From underneath the light comes from below, or every underside would have the one darkest shade; it swings there while the tops
     // and undersides are seen edge on.
     var m = CAM.m, l = E3_LIGHT_V, l1 = low ? l[1] * Math.max(-1, 1 - 2 * (E3_ABOVE - cam.pitch) / E3_SWING) : l[1];
@@ -1072,8 +1081,10 @@ function e3Create(el, options) {
     c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
     camera();
     c.lineJoin = "round";
-    drawBack(c);
     var first = CAM.py >= 0 ? 0 : 1, Y = layer();
+    // The storeys under the floor lie wholly behind what stands on it, or wholly before it, by the side of the floor the camera is on.
+    if (G.below && Y && CAM.py >= geo.yLo) Y.below(c);
+    drawBack(c);
     if (Y) Y.first(c);
     if (geo.mode === "candles") {
       if (!first) drawPlane(c);
@@ -1092,6 +1103,7 @@ function e3Create(el, options) {
       drawSurface(c, os, first); drawPlane(c); drawSurface(c, os, 1 - first);
     }
     if (geo.yLo < 0 && CAM.py < geo.yLo) drawFloor(c);
+    if (G.below && Y && CAM.py < geo.yLo) Y.below(c);
     drawLabels(c);
     if (Y) Y.words(c);
   }
@@ -1492,7 +1504,7 @@ function e3Create(el, options) {
   }
   function clip(t, n) { return t.length > n ? t.slice(0, n - 1) + "\u2026" : t; }
   function layoutLabels(c) {
-    var X = geo.X / 2, Z = geo.Z / 2, lo = geo.yLo, T = geo.ticks, k, p, h = 13, out = { ticks: [], cols: [], rows: [] };
+    var X = geo.X / 2, Z = geo.Z / 2, lo = geo.foot, T = geo.ticks, k, p, h = 13, out = { ticks: [], cols: [], rows: [], below: [] };
     c.font = font(11, 0);
     // Value ticks: on whichever of the two outer back edges is further left on the screen, written to its left.
     var xf = CAM.px < 0 ? X : -X, zf = CAM.pz < 0 ? Z : -Z, e1 = pj(xf, (lo + geo.yHi) / 2, -zf)[0], e2 = pj(-xf, (lo + geo.yHi) / 2, zf)[0];
@@ -1501,6 +1513,11 @@ function e3Create(el, options) {
       p = pj(ex, yOf(T.ticks[k]), ez);
       var tt = tickText(T.ticks[k]);
       out.ticks.push({ text: tt, x: p[0] - 7, y: p[1], align: "right", base: "middle", box: e3Box(p[0] - 7, p[1], textW(c, tt), h, "right", "middle") });
+    }
+    for (k = 0; G.below && k < G.below.ticks.length; k++) {
+      var bt = G.below.ticks[k];
+      p = pj(ex, geo.yLo - bt.down, ez);
+      out.below.push({ text: bt.text, x: p[0] - 7, y: p[1], align: "right", base: "middle", box: e3Box(p[0] - 7, p[1], textW(c, bt.text), h, "right", "middle") });
     }
     // Columns: along the front edge, just outside it. From underneath the floor's far edges are the lowest on the screen, and the near
     // ones lie across the picture: the names stand at the far ones then.
@@ -1535,6 +1552,9 @@ function e3Create(el, options) {
     for (k = 0; under && k < keepR.length; k++) taken.push(A.rows[keepR[k]].box);
     var keepT = e3Thin(boxes(A.ticks), under ? taken : [], 1);
     for (k = 0; k < keepT.length; k++) taken.push(A.ticks[keepT[k]].box);
+    // The storeys' figures, each where there is room for it.
+    var keepB = [];
+    for (k = 0; k < A.below.length; k++) if (e3Thin([A.below[k].box], taken, 0).length) { keepB.push(k); taken.push(A.below[k].box); }
     var keepC = e3Thin(boxes(A.cols), taken, 4);
     for (k = 0; k < keepC.length; k++) taken.push(A.cols[keepC[k]].box);
     if (!under) keepR = e3Thin(boxes(A.rows), taken, 4);
@@ -1547,8 +1567,8 @@ function e3Create(el, options) {
     for (k = 0; k < names.length; k++) { if (c.strokeText) c.strokeText(names[k].text, names[k].x, names[k].y); c.fillStyle = names[k].color; c.fillText(names[k].text, names[k].x, names[k].y); }
     c.font = font(11, 0);
     c.fillStyle = pal.muted;
-    var sets = [[A.ticks, keepT], [A.cols, keepC], [A.rows, keepR]];
-    for (k = 0; k < 3; k++) for (i = 0; i < sets[k][1].length; i++) {
+    var sets = [[A.ticks, keepT], [A.cols, keepC], [A.rows, keepR], [A.below, keepB]];
+    for (k = 0; k < 4; k++) for (i = 0; i < sets[k][1].length; i++) {
       var L1 = sets[k][0][sets[k][1][i]];
       c.textAlign = L1.align; c.textBaseline = L1.base;
       if (c.strokeText) c.strokeText(L1.text, L1.x, L1.y);
@@ -1670,6 +1690,7 @@ function e3Create(el, options) {
   }
   function pickForm(x, y) {
     var best = -1, bd = 32 * 32, j, d, k, seen = low ? painted(x, y) : -1;
+    if (G.below && layer() && (j = layer().pick(x, y)) >= 0) return j;
     if (seen >= 0 && geo.mode === "candles") return seen;
     if (geo.mode === "candles") {
       for (j = 0; j < G.C; j++) {
@@ -1738,6 +1759,7 @@ function e3Create(el, options) {
       }
     }
   }
+  function clicked(pt, cell, by) { emit("click", { row: cell < 0 ? -1 : (cell / G.C) | 0, col: cell < 0 ? -1 : cell % G.C, x: pt.x, y: pt.y, by: by }); }
   function sayCell() {
     if (hover < 0) return;
     var r = (hover / G.C) | 0, j = hover % G.C;
@@ -1881,7 +1903,7 @@ function e3Create(el, options) {
     if (!drag || drag.id !== e.pointerId) return;
     var still = !drag.moved;
     drag = null;
-    if (!press(0) && still && o.layer) o.layer.tap(pt, false);
+    if (!press(0) && still) { if (o.layer) o.layer.tap(pt, false); clicked(pt, pick(pt.x, pt.y), "mouse"); }
     cursor("e3-grab");
     setHover(pick(pt.x, pt.y), "mouse");
   }
@@ -1964,8 +1986,9 @@ function e3Create(el, options) {
         return;
       }
       lastTap = { t: t, x: pt.x, y: pt.y };
-      if (o.layer && o.layer.tap(pt, true)) { setHover(-1, ""); return; }
-      var cell = pick(pt.x, pt.y);
+      var cell = pick(pt.x, pt.y), took = o.layer && o.layer.tap(pt, true);
+      clicked(pt, cell, "touch");
+      if (took) { setHover(-1, ""); return; }
       setHover(cell === hover ? -1 : cell, "touch");
     }
   }
@@ -2015,6 +2038,7 @@ function e3Create(el, options) {
     else if (k === "-" || k === "_") { touched(); setCam(cam.yaw, cam.pitch, cam.zoom / 1.2); sayView(); }
     else if (k === "0") { touched(); reset(true); announce(W.sayReset); }
     else if (k === "Escape") { if (hover < 0) return; setHover(-1, ""); }
+    else if (k === "Enter" && hover >= 0) { var q = pj(geo.colX[j], G.z[hover] * geo.ky, geo.rowZ[r]); clicked({ x: Math.round(q[0]), y: Math.round(q[1]) }, hover, "key"); }
     else return;
     e.preventDefault();
   }
@@ -2485,7 +2509,7 @@ function e3Create(el, options) {
     setView: function (v) { v = v || {}; stopAnim(); setCam(v.yaw, v.pitch, v.zoom); return api; },
     toPNG: toPNG, canvas: toCanvas,
     // For the Share window (echShare3 in src/chart-share.js).
-    _parts: { root: root, stage: stage, uid: uid, mk: mk, attr: attr, announce: announce, title: title, file: fileName, W: function () { return W; },
+    _parts: { root: root, stage: stage, tip: tip, uid: uid, mk: mk, attr: attr, announce: announce, title: title, file: fileName, W: function () { return W; },
       // For the layer (options.layer): a canvas to measure with, the drawing painted again, its overlay, and the bodies and the layer on a canvas of its own.
       pen: bctx, again: function () { want(E3_F.base); }, over: function () { want(E3_F.over); }, paint: paintOn },
     resize: function () { want(E3_F.layout | E3_F.base); return api; },

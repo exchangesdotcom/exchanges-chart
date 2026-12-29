@@ -803,7 +803,7 @@ function echMake(ctx, api, bare) {
       ch = ecCreate(host, {
         name: oo.name, legendName: false, locale: oo.locale, labels: oo.labels, timeZone: api.getZone() || oo.timeZone, session: oo.fetched && api.getFetched() ? oo.fetched.session : oo.session, separators: oo.separators, intraday: oo.intraday, price: oo.price, currency: oo.currency, volume: oo.volume, change: oo.change,
         grid: oo.grid, minBars: oo.minBars, rightOffset: oo.rightOffset, theme: own ? oo.theme : opt.dark ? "dark" : "light", toolbar: false, ranges: false, drawTools: false, replay: false,
-        alerts: false, commands: false, height: Math.max(120, h - ECH_HEAD), pixelRatio: s
+        alerts: false, commands: false, view3d: false, height: Math.max(120, h - ECH_HEAD), pixelRatio: s
       });
       // A page's own colours, set on this chart (the developers' library), when the picture keeps its light or dark.
       var from = ctx.root.style, to = host.firstChild ? host.firstChild.style : null, any = false;

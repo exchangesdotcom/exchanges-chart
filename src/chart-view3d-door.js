@@ -1,10 +1,10 @@
 // The 2D / 3D button of the price charts (22 December 2026). An add-on of the engine (ecAddon; "Add-ons" in
 // src/chart-engine.js, section 18) that every chart of the site has: scripts/build.mjs puts it in public/chart.js. The
 // 3D view itself is a file of its own (src/chart-view3d.js, public/chartview3d.js, on top of public/chart3d.js), fetched
-// only when a reader first presses the button, so that a page whose charts stay 2D loads no more than before.
+// only when it is wanted (a press here, or a page of the site whose charts open in 3D: src/chart-open3d.js), so that a page whose charts stay 2D loads no more.
 // A page hands in options.view3d = function (done) { ... done(addon or null) }. Without it a chart shows the button only
-// when it has the 3D view already, as in the developers' library, whose 3D file holds both (src/chart-lib-3d.js);
-// view3d: false leaves the button out there. The button stands in a group of its own that the toolbar never puts away, on a phone either: it is the one way there.
+// when it has the 3D view already, as in the developers' library: its 3D file holds both (src/chart-lib-3d.js), and in the whole library
+// src/chart-lib-open3d.js stands in for the view until that file has come. view3d: false leaves the button out there. The button stands in a group of its own that the toolbar never puts away, on a phone either: it is the one way there.
 // Plain ES5 like the engine; nothing here touches window or document when the file is loaded.
 
 import { ecAddon } from "./chart-engine.js";

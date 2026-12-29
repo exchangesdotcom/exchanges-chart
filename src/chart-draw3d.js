@@ -133,19 +133,22 @@ function ed3CutArea(p, W, H) {
 // ======================================================================================================================
 // ed3Pen(measure): a stand-in for a canvas context. out: [{ k: "line", subs, col, a, w, dash } | { k: "area", pts, col, a, rect } |
 // { k: "word", text, x, y, font, align, base, col, halo }], in the page's pixels, in the order they were painted.
-function ed3Pen(measure) {
-  var U = ED3_UNIT, out = [], subs = [], on = null, dash = [], saved = [], ring = null;
+// unit: the glass's pixels in one of the page (ED3_UNIT). With it given, small rings that make up one path (an indicator's dots) are one
+// { k: "dots", list: [[x, y, r], ...], col }.
+function ed3Pen(measure, unit) {
+  var U = unit || ED3_UNIT, out = [], subs = [], on = null, dash = [], saved = [], ring = null, dots = [];
   function num(a, b) { return [a / U, b / U]; }
   function line(list, r) { out.push({ k: "line", subs: list, col: P.strokeStyle, a: P.globalAlpha, w: P.lineWidth / U, dash: dash, ring: r }); }
   var P = {
     out: out, fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, globalAlpha: 1, font: "", textAlign: "left", textBaseline: "alphabetic", lineCap: "butt", lineJoin: "miter",
     save: function () { saved.push([P.fillStyle, P.strokeStyle, P.lineWidth, P.globalAlpha, P.font, P.textAlign, P.textBaseline, dash]); },
     restore: function () { var s = saved.pop(); if (s) { P.fillStyle = s[0]; P.strokeStyle = s[1]; P.lineWidth = s[2]; P.globalAlpha = s[3]; P.font = s[4]; P.textAlign = s[5]; P.textBaseline = s[6]; dash = s[7]; } },
-    beginPath: function () { subs = []; on = null; ring = null; },
+    beginPath: function () { subs = []; on = null; ring = null; dots = []; },
     moveTo: function (x, y) { subs.push(on = [num(x, y)]); },
     lineTo: function (x, y) { if (on) on.push(num(x, y)); else P.moveTo(x, y); },
     closePath: function () { if (on && on.length > 1) on.push([on[0][0], on[0][1]]); },
     arc: function (x, y, r, a, b) {
+      if (unit && on && on.length === 1 && Math.abs(b - a) > 6.28) { subs.pop(); on = null; dots.push([x / U, y / U, r / U]); return; }
       var n = Math.max(6, Math.min(64, Math.ceil(Math.abs(b - a) * Math.sqrt(Math.max(1, r / U)) * 1.6))), k, was = !!on;
       for (k = 0; k <= n; k++) P.lineTo(x + r * Math.cos(a + (b - a) * k / n), y + r * Math.sin(a + (b - a) * k / n));
       if (!was && Math.abs(b - a) > 6.28) ring = { x: x / U, y: y / U, r: r / U };
@@ -153,21 +156,21 @@ function ed3Pen(measure) {
     rect: function (x, y, w, h) { subs.push(on = [num(x, y), num(x + w, y), num(x + w, y + h), num(x, y + h), num(x, y)]); on = null; },
     clip: function () {}, setLineDash: function (d) { dash = d.map(function (v) { return v / U; }); },
     stroke: function () { if (subs.length) line(subs.slice(), ring); },
-    fill: function () { for (var k = 0; k < subs.length; k++) if (subs[k].length > 2) out.push({ k: "area", pts: subs[k].slice(), col: P.fillStyle, a: P.globalAlpha, ring: ring }); },
+    fill: function () { if (dots.length) out.push({ k: "dots", list: dots, col: P.fillStyle, a: P.globalAlpha }); for (var k = 0; k < subs.length; k++) if (subs[k].length > 2) out.push({ k: "area", pts: subs[k].slice(), col: P.fillStyle, a: P.globalAlpha, ring: ring }); },
     fillRect: function (x, y, w, h) { out.push({ k: "area", pts: [num(x, y), num(x + w, y), num(x + w, y + h), num(x, y + h)], col: P.fillStyle, a: P.globalAlpha, rect: true }); },
     strokeRect: function (x, y, w, h) { line([[num(x, y), num(x + w, y), num(x + w, y + h), num(x, y + h), num(x, y)]], null); },
     fillText: function (t, x, y) { word(t, x, y, false); }, strokeText: function (t, x, y) { word(t, x, y, true); },
-    measureText: function (t) { return { width: measure(t, ed3Font(P.font)) * U }; }
+    measureText: function (t) { return { width: measure(t, ed3Font(P.font, U)) * U }; }
   };
   function word(t, x, y, halo) {
     var w = out[out.length - 1];
     if (!halo && w && w.k === "word" && w.text === t && w.x === x / U && w.y === y / U) { w.col = P.fillStyle; return; }
-    out.push({ k: "word", text: t, x: x / U, y: y / U, font: ed3Font(P.font), align: P.textAlign, base: P.textBaseline, col: P.fillStyle, halo: halo });
+    out.push({ k: "word", text: t, x: x / U, y: y / U, font: ed3Font(P.font, U), align: P.textAlign, base: P.textBaseline, col: P.fillStyle, halo: halo });
   }
   return P;
 }
 var ed3Fonts = {};
-function ed3Font(f) { return ed3Fonts[f] || (ed3Fonts[f] = String(f).replace(/([\d.]+)px/, function (m, n) { return Math.round(n / ED3_UNIT * 10) / 10 + "px"; })); }
+function ed3Font(f, U) { var k = U + f; return ed3Fonts[k] || (ed3Fonts[k] = String(f).replace(/([\d.]+)px/, function (m, n) { return Math.round(n / U * 10) / 10 + "px"; })); }
 function ed3Near(a, b) { return Math.abs(a - b) < 0.02; }
 function ed3Bounds(pts) {
   var b = [Infinity, Infinity, -Infinity, -Infinity], k;
@@ -418,7 +421,19 @@ function ed3Make(ctx, host) {
       return a === a && c === c ? { a: g.colX[j], b: g.colX[j + 1], ya: a, yb: c } : null;
     } };
   }
+  // other: { M, unit, aim }, another glass for a while (within()), as each of the indicators' has one; aim: the bar the crosshair is on then, -1 for none.
+  var other = null;
+  function within(m, unit, fn, aim) { var was = other, q; other = { M: m, unit: unit, aim: aim }; try { G.run(function () { q = fn(); }); } finally { other = was; } return q; }
+  function glassFor(p, q, g) {
+    var L = {}, P = {}, k, m = q.M, L0 = ctx.L(), on = q.aim >= 0;
+    for (k in L0) L[k] = L0[k];
+    for (k in p) P[k] = p[k];
+    L.W = L.plotW = m.W; L.H = L.timeTop = m.H; L.timeH = 0; L.sp = m.sp; L.dpr = q.unit; L.i0 = g[0][0]; L.i1 = L.i1x = g[g.length - 1][1];
+    P.top = 0; P.h = m.H; P.min = m.uLo; P.max = m.uHi;
+    return { view: { from: m.from, to: m.to }, L: L, pane: P, cross: { on: on, i: on ? q.aim : 0, y: NaN, pane: P, src: "key" } };
+  }
   function glass(p) {
+    if (other) return glassFor(p, other, host.bars().groups);
     var s = fit(), k, L = {}, P = {}, L0 = ctx.L(), h = s ? s.hover : -1, b = host.bars();
     if (!s) return null;
     for (k in L0) L[k] = L0[k];
@@ -814,6 +829,7 @@ function ed3Make(ctx, host) {
   function hints() { var h = e3 && ctx.stage.querySelector ? ctx.stage.querySelector(".ec-hint") : null; if (h) h.style.top = Math.round(shift().y + 34) + "px"; }
   function bar() {
     hints();
+    if (host.placed) host.placed();
     if (!open() || !fit() || !st3().CAM) return;
     var el, d, S, h, k, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, o, q, s = st3(), bw, bh;
     C = s.CAM;
@@ -860,7 +876,7 @@ function ed3Make(ctx, host) {
     V()._parts.again();
   }
   // The actions of the list (Ctrl+K) that make sense while the flat chart is out of sight.
-  var only = /^(draw:|period:|interval:(?!days|left)|trade:|futures:|(undo|redo|compare|alert|share|keys|view3d|view:full|move:drawing)$)/;
+  var only = /^(draw:|ind(-set|-hide|-off|-tpl)?:|pane:|auto:|period:|interval:(?!days|left)|trade:|futures:|(undo|redo|compare|alert|share|keys|view3d|view:full|move:drawing)$)/;
   var side = { only: only, glass: glass, over: again, bar: bar, hit: hit };
   var layer = {
     first: first, cell: cell, last: last, words: words, names: names, over: over, down: down, move: move, up: up, tap: tap, dbl: dbl, pinch: pinch, cursor: cursor, leave: leave, key: keys, hover: hovered,
@@ -870,6 +886,14 @@ function ed3Make(ctx, host) {
   };
   return {
     layer: layer, step: step,
+    // For the indicators (src/chart-ind3d.js): the engine's side, a function run on another glass, the bodies that stand in the row, how words are measured
+    // and written, and where the drawing stands over the flat chart.
+    engine: function () { return ready() ? G : null; }, within: within, bars: bodies, measure: measure, write: write, shift: shift,
+    // The price that a point of the drawing lies at (null beside the box), and the drawing under it, for the event "click".
+    priceAt: function (pt) { var g = spot(pt); return g ? ed3Price(M, g.y) : null; },
+    under: function (pt, touch) { var h = open() && find(pt, touch); return h && h.dr || null; },
+    // The bar that a point of the drawing lies at, or -1.
+    barAt: function (pt) { var g = spot(pt); return g ? Math.max(0, Math.round(M.from + g.x / M.sp)) : -1; },
     // The 3D chart is there: its stage takes the place of the flat chart's for the focus, and a press must not take the focus from a note being typed.
     on: function (stage) {
       var f = function (e) { if (G && G.st().note) e.preventDefault(); };

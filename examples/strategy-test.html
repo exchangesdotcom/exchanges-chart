@@ -7,15 +7,16 @@
 </head>
 <body>
 <div id="chart"></div>
-<script src="https://chart.info/lib/1.16.0/exchanges-chart.min.js"></script>
-<script src="https://chart.info/lib/1.16.0/exchanges-chart.strategy.min.js"></script>
+<script src="https://chart.info/lib/1.17.0/exchanges-chart.min.js"></script>
+<script src="https://chart.info/lib/1.17.0/exchanges-chart.strategy.min.js"></script>
 <script>
   const chart = ExchangesChart.create("#chart", {
     name: "My market (made up)",
     data: madeUpBars(1000),
     volume: false,
     height: 340,                          // the test's panel opens under it
-    wheel: "ctrl"
+    wheel: "ctrl",
+    view3d: "flat"                        // the trades are marked on the flat chart
   });
 
   const test = chart.strategy();

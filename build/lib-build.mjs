@@ -4,7 +4,7 @@
 // files again: docs/areas/charts/open-source.md. This file and scripts/lib-pack.mjs go out with every release, inside
 // exchanges-chart.source.json: they are public, like every file of the library. Nothing here reads a file or the network:
 // what it needs is handed in (io, at makeLibrary).
-import { integrityJson } from "./lib-pack.mjs";
+import { integrityJson, sri } from "./lib-pack.mjs";
 
 // The engines' word lists carry a note for translators beside each English text ([key, "text", "note"], one to a line);
 // the browser has no use for them, so the minified copies leave them out (ecLabels() there gives the texts alone).
@@ -19,7 +19,7 @@ export const noNotes = (text) => text.replace(/^var \w+_WORDS = [\s\S]*?^(?:\];|
 //           and do nothing until the add-on file arrives; the add-on file holds the module itself and ends with
 //           `join`, which hands its exports to the slot (SLOT is the slot's exports). `css`: its stylesheet in public/;
 //           `part`: its rules in public/chart.css, between "lib-addon <part>:" and "lib-addon end", which the core leaves out.
-//   extra:  a file that neither build holds, for either of them. `with`: other files it brings along that no build
+//   extra:  a file that neither build holds, for either of them (the whole library fetches the 3D file itself: WHOLE below). `with`: other files it brings along that no build
 //           holds, in the order they need one another. Its stylesheet goes in the page with it, and in exchanges-chart.css.
 // A new engine plugin is listed here to keep the core small: { file, name, kind: "plugin" }.
 export const LIB_ADDONS = [
@@ -60,10 +60,14 @@ export const LIB_ADDONS = [
   // core needs formulas first), it puts "Strategy test" on every chart made from then on. Its .mjs joins the full build.
   { file: "chart-lab.js", name: "strategy", kind: "extra", of: "exchanges-chart.mjs", join: "EC.hooks.mod[\"chart-engine.js\"].ecAddon(ecbAddon);" },
   // A chart in 3D: the button, the 3D view and the 3D chart it is drawn with (src/chart-lib-3d.js).
-  { file: "chart-lib-3d.js", name: "3d", kind: "extra", of: "exchanges-chart.mjs", with: ["chart-3d.js", "chart-draw3d.js", "chart-view3d.js", "chart-view3d-door.js"], css: "chart3d.css" },
+  { file: "chart-lib-3d.js", name: "3d", kind: "extra", of: "exchanges-chart.mjs", with: ["chart-3d.js", "chart-draw3d.js", "chart-ind3d.js", "chart-view3d.js", "chart-view3d-door.js", "chart-fits3d.js", "chart-open3d.js", "chart-lib-open3d.js"], css: "chart3d.css" },
   // R6-events: earnings, dividends and splits on the time axis, for a feed with getEvents() or the option events; in no build either.
   { file: "chart-events.js", name: "events", kind: "extra", of: "exchanges-chart.mjs", join: "EC.hooks.mod[\"chart-engine.js\"].ecAddon(evtAddon);" },
 ];
+
+// Engine plugins of the whole library alone, beside those of LIB_ADDONS: its charts open in 3D and fetch the 3D file themselves, so it has the
+// 3D / 2D button and the add-on that does that. The core has neither: there a page loads the 3D file, which brings both.
+const WHOLE = ["chart-view3d-door.js", "chart-lib-open3d.js"];
 
 // The site's own imports that no other site has, and what stands in their place: its translation function gives the English back.
 const STUBS = { "i18n-core.js": { _t: "function (s) { return String(s == null ? \"\" : s); }" } };
@@ -152,18 +156,18 @@ export async function makeLibrary(io) {
   const notice = (what) => "/*! Exchanges.com free chart library " + version + what + ": your own prices on the Exchanges.com chart. Open source, " +
     "Apache License 2.0 (SPDX-License-Identifier: Apache-2.0): LICENSE.txt and NOTICE.txt beside this file. Copyright 2026 Exchanges.com. " +
     "The mark \"Charts by Exchanges.com\" on each chart, and its link, is the notice of whose work it is: please keep it. Docs: https://chart.info/docs */\n";
+  const OPEN3D = "ExchangesChart.hooks.mod[\"chart-engine.js\"].ecAddon.of(\"in3d\")";
   const umdOf = (factory, head) => head + "(function (root, factory) {\n  if (typeof define === \"function\" && define.amd) define([], factory);\n" +
     "  else if (typeof module === \"object\" && module.exports) module.exports = factory();\n  else root.ExchangesChart = factory();\n" +
     "})(typeof self !== \"undefined\" ? self : this, " + factory + ");\n";
-  const esmOf = (factory, head) => head + "var ExchangesChart = (" + factory + ")();\nexport default ExchangesChart;\n" + NAMED.map((n) => "export var " + n + " = ExchangesChart." + n + ";\n").join("");
+  const esmOf = (factory, head, more) => head + "var ExchangesChart = (" + factory + ")();\n" + (more || "") + "export default ExchangesChart;\n" + NAMED.map((n) => "export var " + n + " = ExchangesChart." + n + ";\n").join("");
   const pluginAddons = LIB_ADDONS.filter((a) => a.kind === "plugin").map((a) => a.file), corePlugins = ENGINE_PLUGINS.filter((p) => !pluginAddons.includes(p));
   const slots = Object.fromEntries(LIB_ADDONS.filter((a) => a.kind === "module").map((a) => [a.file, a.slot]));
-  const full = factoryOf(ENGINE_PLUGINS.concat(pluginAddons.filter((p) => !ENGINE_PLUGINS.includes(p))), css, {}), core = factoryOf(corePlugins, cssCore, slots);
+  const allPlugins = ENGINE_PLUGINS.concat(pluginAddons.filter((p) => !ENGINE_PLUGINS.includes(p)), WHOLE), full = factoryOf(allPlugins, css, {}), core = factoryOf(corePlugins, cssCore, slots);
   const from = (fl, plugins) => "// Written by scripts/build.mjs from src/" + fl.files.concat(plugins).join(", src/") + ", and their stylesheets. Do not edit.\n";
   const headFull = notice("") + from(full, ENGINE_PLUGINS), headCore = notice(" (core)") + from(core, corePlugins);
-  set("exchanges-chart.js", umdOf(full.text, headFull));
-  set("exchanges-chart.mjs", esmOf(full.text, headFull));
-  set("exchanges-chart.min.js", await minify(umdOf(full.text, headFull)));
+  // The module says in so many words which file it fetches for 3D, so that a bundler finds it.
+  set("exchanges-chart.mjs", esmOf(full.text, headFull, OPEN3D + ".fetch = function () { return import(\"./exchanges-chart.3d.mjs\"); };\n"));
   set("exchanges-chart.core.js", umdOf(core.text, headCore));
   set("exchanges-chart.core.mjs", esmOf(core.text, headCore));
   set("exchanges-chart.core.min.js", await minify(umdOf(core.text, headCore)));
@@ -197,6 +201,10 @@ export async function makeLibrary(io) {
     set("exchanges-chart." + A.name + ".min.js", await minify(headAdd + "(function (EC) {\n" + inner + "\n})(typeof self !== \"undefined\" ? self.ExchangesChart : this.ExchangesChart);\n"));
     set("exchanges-chart." + A.name + ".mjs", headAdd + "import ExchangesChart from \"./" + (A.of || "exchanges-chart.core.mjs") + "\";\n(function (EC) {\n" + inner + "\n})(ExchangesChart);\nexport default ExchangesChart;\n");
   }
+  // The scripts know the fingerprint of the 3D file that they fetch, for pages that give the library's own (src/chart-lib-open3d.js).
+  const whole = umdOf(full.text.replace(/return lib\.ExchangesChart;\n\}$/, () => "lib." + OPEN3D + ".sri = " + JSON.stringify(sri(out.get("exchanges-chart.3d.min.js"))) + ";\nreturn lib.ExchangesChart;\n}"), headFull);
+  set("exchanges-chart.js", whole);
+  set("exchanges-chart.min.js", await minify(whole));
   for (const w of ["react", "vue", "element"]) set("exchanges-chart-" + w + ".mjs", notice(" (" + w + ")") + io.wrapper(w));
   set("exchanges-chart.css", "/* Exchanges.com free chart library " + version + ". Apache License 2.0 (SPDX-License-Identifier: Apache-2.0), copyright 2026 Exchanges.com. Written by scripts/build.mjs from public/chart.css, src/chart-lib.css, public/charttrade.css and public/chart3d.css. */\n" + cssAll + "\n");
   out.set("exchanges-chart.d.ts", Buffer.from(io.types));
@@ -231,7 +239,7 @@ export async function makeLibrary(io) {
     // addons: a file each, loaded after the core; leftOut: functions of a shared file that the library does not use and the build empties;
     // standIns: imports that are the site's own, and what stands in their place.
     build: {
-      full: { modules: full.files, plugins: ENGINE_PLUGINS.concat(pluginAddons.filter((p) => !ENGINE_PLUGINS.includes(p))) },
+      full: { modules: full.files, plugins: allPlugins },
       core: { modules: core.files, plugins: corePlugins },
       addons: LIB_ADDONS.map((a) => ({ name: a.name, file: a.file, kind: a.kind, with: a.with || [], css: a.css || "", part: a.part || "", of: a.of || "exchanges-chart.core.mjs" })),
       leftOut,

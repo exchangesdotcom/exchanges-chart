@@ -5227,7 +5227,10 @@ function ecCreate(el, options) {
     return {
       set: function (x) { GL = x; want(EC_FLAGS.over); }, run: inGlass, each: dEach, paint: dPaint, shape: dShape, down: drawDown, move: drawMove, up: drawUp, hover: drawHover,
       tap: tapTake, dbl: drawDbl, key: drawKey, tool: setTool, back: dBack, drop: dDrop, bar: DX.bar,
-      st: function () { return { tool: tool, need: DRAW_TYPES[tool] || 0, draft: draft, sel: drawSel, drag: dragD, pick: pick, note: noteEd }; }
+      st: function () { return { tool: tool, need: DRAW_TYPES[tool] || 0, draft: draft, sel: drawSel, drag: dragD, pick: pick, note: noteEd }; },
+      // For the indicators there (src/chart-ind3d.js): ink(c, l, f) runs f with c as the base canvas and l as the chart's indicators.
+      ink: function (c, l, f) { var b = bctx, q = inds; bctx = c; inds = l; try { f(); } finally { bctx = b; inds = q; } },
+      on: drawOverlays, own: drawIndicator, fx: fxDraw, fit: autoscale, cut: ecVolTop, say: updateLegend, calc: ecIndCompute
     };
   }
   // Every drawing that is to be seen now, and last the one being placed: f(dr, isDraft, hot).
@@ -6985,14 +6988,14 @@ function ecCreate(el, options) {
   }
   function ivStop() { if (ivTimer) { clearTimeout(ivTimer); ivTimer = 0; } }
   // The time left in the last bar, "" when the present is not in it (the market is shut, the data is old, a replay); asks
-  // for the next frame when the second is over.
+  // for the next frame when the second is over, but not while the chart is out of sight under its 3D view.
   function ivLeftText() {
     var R = ivNow || ivBase, t = typeof o.now === "function" ? +o.now() : Date.now();
     ivStop();
     if (!R || rp || !D.n || D !== SRC) return "";
     var end = eciClockFor(RAW, R, Z, ivSes()).end(D.t[D.n - 1]);
     if (!(t >= D.t[D.n - 1] && t < end)) return "";
-    ivTimer = setTimeout(function () { ivTimer = 0; if (!dead) want(EC_FLAGS.base); }, ((end - t) % 1000 || 1000) + 5);
+    ivTimer = setTimeout(function () { ivTimer = 0; if (!dead && !stage.style.visibility) want(EC_FLAGS.base); }, ((end - t) % 1000 || 1000) + 5);
     return eciLeft(end - t, function (x, pad) { var f = ecNF(o.locale, { minimumIntegerDigits: pad ? 2 : 1, useGrouping: false }, pad ? "i2" : "i1"); return f ? f.format(x) : String(x); },
       function (x) { var f = ecNF(o.locale, { style: "unit", unit: "day", unitDisplay: "narrow" }, "ud"); return f ? f.format(x) : x + "d"; });
   }
