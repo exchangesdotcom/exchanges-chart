@@ -9,6 +9,7 @@
 //   var s = ExchangesChart.surface(element or selector, {
 //     data: { z: [[...], ...], rows: [...], cols: [...], rowName, colName, rowsLong, colsLong },   (or the rows alone)
 //     mode: "surface" | "bars", title, format, base, tone, theme, colors, view: { yaw, pitch, zoom }, ... });
+// view: angles in radians; pitch is the tilt, from 1.45 (nearly straight down) to -1.45 (from underneath, nearly straight up).
 // z is a list of rows, each a list of numbers; null where there is no figure; at most ECS_MAX rows and as many columns.
 // format: "number" (as many decimals as the figures need), "percent" (the figures are percentages, written with their
 //   sign), a number of decimals, or a function that writes one figure.

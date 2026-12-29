@@ -981,7 +981,7 @@ declare namespace ExchangesChart {
     tone?: "updown" | "accent";
     theme?: ThemeName | ThemeObject;
     colors?: ThemeTokens;
-    /** The first view, in radians, which Reset view goes back to. */
+    /** The first view, in radians, which Reset view goes back to. A pitch below 0 looks at the chart from underneath. */
     view?: Partial<SurfaceView>;
     /** Pixels, or "fill" for the element's height (the default when the element has one). In an element with a fixed height the whole chart stays inside it. */
     height?: number | "fill";
@@ -1012,7 +1012,13 @@ declare namespace ExchangesChart {
     css?: boolean;
     nonce?: string;
   }
-  interface SurfaceView { yaw: number; pitch: number; zoom: number }
+  interface SurfaceView {
+    /** The turn, in radians. */
+    yaw: number;
+    /** The tilt, in radians: above 0 the chart is seen from above, below 0 from underneath. Held between -1.45 and 1.45 (83 degrees). */
+    pitch: number;
+    zoom: number;
+  }
   interface SurfaceCell { row: number; col: number; rowLabel: string; colLabel: string; value: number | null; source: string }
   interface Surface {
     readonly element: HTMLElement;

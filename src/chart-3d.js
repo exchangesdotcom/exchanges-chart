@@ -52,14 +52,19 @@
 //
 // How it is drawn. The cells stand on a footprint in the x-z plane: columns along x, rows along z (row 0 at the back),
 // height y = value x ky. The camera turns round the footprint's centre: yaw about the vertical axis, then pitch (held
-// between 7 and 83 degrees, so it always looks down a little), at a fixed distance, with a gentle perspective. Every
+// between 83 degrees above and 83 below, so it never goes over the top), at a fixed distance, with a gentle perspective. Every
 // piece of the picture lies inside the vertical prism over its own cell (a bar) or over the square between four cell
 // centres (a patch of the surface), and those prisms do not overlap, so painting them in grid order, the rows farthest
 // from the camera first and, within a row, the columns farthest first, is an exact painter's order (e3Order): nothing
 // drawn later can lie behind anything drawn earlier. The surface is cut at the zero plane once, when the grid is set
 // (e3ClipY), so what lies below zero is painted first, then the translucent zero plane, then what lies above it (the
-// reverse when the camera is below zero). Each face is lit by a light fixed to the viewer (upper left), with its colour
-// from a table worked out once per palette, so a frame builds no colour strings.
+// reverse when the camera is below zero). Each face is lit by a light fixed to the viewer (upper left; seen from underneath, lower left), with
+// its colour from a table worked out once per palette, so a frame builds no colour strings.
+//
+// From underneath (29 December 2026: until then the tilt stopped at 7 degrees above level). From E3_ABOVE up every picture is
+// what it was; under it (low) these differ. Two things are easily confused: CAM.py < 0, the camera is below zero, decides what lies in front of
+// the zero plane; the tilt is about the middle of the axis, so on a chart of rises alone it is below level before the camera is below
+// zero. The rest is in docs/areas/charts/underside.md.
 //
 // The parts of the file:
 //   1 small helpers   2 words   3 numbers   4 data: seasonality and terrain   5 geometry maths   6 colours
@@ -577,7 +582,10 @@ var E3_DEFAULTS = {
 };
 // The first view: from the front left, a little above. Radians.
 var E3_HOME = { yaw: 0.62, pitch: 0.5, zoom: 1 };
-var E3_PITCH = [0.12, 1.45];
+var E3_PITCH = [-1.45, 1.45];
+var E3_ABOVE = 0.12;      // from this tilt up nothing differs from the time when it was the lowest one
+var E3_SWING = 0.32;      // the tilt under it over which the light swings from above the viewer to below
+var E3_EDGE = 0.035;      // how far past level with the floor the names change their edge (and back): no flicker at one angle
 var E3_ZOOM = [0.45, 4];
 var E3_DIST = 6;          // the camera's distance from the target, in world units (the footprint is at most 2 wide)
 var E3_HEIGHT = 1.1;      // the height the tick range takes, in world units
@@ -623,6 +631,8 @@ function e3Create(el, options) {
   var SP = new Float64Array(0), hitN = 0, hitId = new Int32Array(0), hitAt = new Int32Array(0), hitCnt = new Uint8Array(0), hitXY = new Float64Array(0);
   var lab = { cols: [], rows: [] }, widths = {}, widthsFont = "", widthsOf = {};
   var LW = [0, 1, 0], lv6 = [0, 0, 0, 0, 0, 0];
+  // low: the tilt is under E3_ABOVE. over: the camera's height over the floor, as a part of its distance. under: the names stand at the far edges.
+  var low = false, over = 1, under = false, painting = -1;
 
   // ---- page parts ----
   function mk(tag, cls, parent) {
@@ -957,14 +967,31 @@ function e3Create(el, options) {
     L.fitP = cam.pitch; L.fitY = cam.yaw; L.scale = Math.min(L.fit, f.fit); L.mx = f.mx; L.my = f.my;
   }
   function dist() { return o.dist > 3 ? +o.dist : E3_DIST; }
-  function home() { return o.home && hsOk(o.home.yaw) && hsOk(o.home.pitch) ? { yaw: o.home.yaw, pitch: o.home.pitch, zoom: 1 } : E3_HOME; }
+  function home() { return o.home && hsOk(o.home.yaw) && hsOk(o.home.pitch) ? { yaw: o.home.yaw, pitch: e3Clamp(o.home.pitch, E3_PITCH[0], E3_PITCH[1]), zoom: 1 } : E3_HOME; }
+  // Twice where the picture's middle stands across the drawing, so that the figures on the left and the names beside it have their room.
+  function middleX() {
+    var a = L.left || 0, b = L.side || 0, k = e3Clamp(-6 * Math.sin(cam.yaw), -1, 1), was = L.W + a - b * k, now;
+    if (!low || !b) return was;
+    // Under E3_ABOVE the names change their side with the edge they stand at; levels are always on the right. Names on the left
+    // stand under the figures there, so that the two share the wider one's room and the right keeps the other's.
+    k = G.R > 1 ? k * e3Clamp(over / E3_ABOVE, -1, 1) : 1;
+    now = L.W + (k >= 0 ? a - b * k : a * (1 + k) - Math.abs(a - b) * k);
+    return was + (now - was) * Math.min(1, (E3_ABOVE - cam.pitch) / 0.15);
+  }
+  // The room kept free at the foot for the mark. From underneath the lowest corner of a wide picture is on the mark's side.
+  function footH() { return low && L.side ? Math.max(L.foot, 24 * Math.min(1, (E3_ABOVE - cam.pitch) / 0.3)) : L.foot || 0; }
   function camera() {
     if (geo.ok) fitPitch();
     var sc = (geo.ok ? L.scale : L.fit) * cam.zoom;
-    CAM = e3Camera({ yaw: cam.yaw, pitch: cam.pitch, dist: dist(), scale: sc, cx: (L.W + (L.left || 0) - (L.side || 0) * e3Clamp(-6 * Math.sin(cam.yaw), -1, 1)) / 2 - L.mx * sc, cy: (L.H - (L.foot || 0)) / 2 - L.my * sc, ty: geo.ok ? (geo.yLo + geo.yHi) / 2 : 0 });
-    var m = CAM.m, l = E3_LIGHT_V;
+    low = cam.pitch < E3_ABOVE;
+    over = Math.sin(cam.pitch) + (geo.ok ? (geo.yHi - geo.yLo) / 2 / dist() : 0);
+    if (under ? over > E3_EDGE : over < -E3_EDGE) under = !under;
+    CAM = e3Camera({ yaw: cam.yaw, pitch: cam.pitch, dist: dist(), scale: sc, cx: middleX() / 2 - L.mx * sc, cy: (L.H - footH()) / 2 - L.my * sc, ty: geo.ok ? (geo.yLo + geo.yHi) / 2 : 0 });
+    // From underneath the light comes from below, or every underside would have the one darkest shade; it swings there while the tops
+    // and undersides are seen edge on.
+    var m = CAM.m, l = E3_LIGHT_V, l1 = low ? l[1] * Math.max(-1, 1 - 2 * (E3_ABOVE - cam.pitch) / E3_SWING) : l[1];
     // The light in the world: R^T times its direction in view space.
-    LW = [m[0] * l[0] + m[3] * l[1] + m[6] * l[2], m[1] * l[0] + m[4] * l[1] + m[7] * l[2], m[2] * l[0] + m[5] * l[1] + m[8] * l[2]];
+    LW[0] = m[0] * l[0] + m[3] * l1 + m[6] * l[2]; LW[1] = m[1] * l[0] + m[4] * l1 + m[7] * l[2]; LW[2] = m[2] * l[0] + m[5] * l1 + m[8] * l[2];
     // The light on faces turned +x, -x, +y, -y, +z, -z (the bars' faces).
     for (var k = 0; k < 6; k++) lv6[k] = level((k & 1 ? -1 : 1) * LW[k >> 1]);
   }
@@ -1040,7 +1067,12 @@ function e3Create(el, options) {
     c.lineJoin = "round";
     drawBack(c);
     var first = CAM.py >= 0 ? 0 : 1;
-    if (geo.mode === "candles") { drawPlane(c); drawLevels(c, 0); drawCandles(c); drawMarks(c); }
+    if (geo.mode === "candles") {
+      if (!first) drawPlane(c);
+      drawLevels(c, 0); drawCandles(c);
+      if (first) drawPlane(c);
+      drawMarks(c);
+    }
     else if (geo.mode === "ribbons") { ribColors(); drawRibbons(c, first); drawPlane(c); drawRibbons(c, 1 - first); drawLevels(c, nearZ()); drawMarks(c); }
     else if (geo.mode === "bars") {
       var ob = e3Order(G.R, G.C, geo.rowZ, geo.colX, CAM.px, CAM.pz);
@@ -1050,17 +1082,22 @@ function e3Create(el, options) {
       projectSurface();
       drawSurface(c, os, first); drawPlane(c); drawSurface(c, os, 1 - first);
     }
+    if (geo.yLo < 0 && CAM.py < geo.yLo) drawFloor(c);
     drawLabels(c);
   }
-  // The floor (when the ticks go below zero) and the two walls on the far sides, with a line at each tick.
+  // The floor, when the ticks go below zero. From underneath it lies in front of everything: then its edges alone, last.
+  function drawFloor(c) {
+    var X = geo.X / 2, Z = geo.Z / 2, lo = geo.yLo;
+    c.lineWidth = 1;
+    quad(c, [-X, lo, -Z, X, lo, -Z, X, lo, Z, -X, lo, Z]);
+    if (CAM.py >= lo) { c.fillStyle = pal.floor; c.fill(); }
+    c.strokeStyle = pal.lineS; c.stroke();
+  }
+  // The floor and the two walls on the far sides, with a line at each tick.
   function drawBack(c) {
     var X = geo.X / 2, Z = geo.Z / 2, lo = geo.yLo, hi = geo.yHi, xf = CAM.px < 0 ? X : -X, zf = CAM.pz < 0 ? Z : -Z, T = geo.ticks, k;
     c.lineWidth = 1;
-    if (lo < 0) {
-      quad(c, [-X, lo, -Z, X, lo, -Z, X, lo, Z, -X, lo, Z]);
-      c.fillStyle = pal.floor; c.fill();
-      c.strokeStyle = pal.lineS; c.stroke();
-    }
+    if (lo < 0 && CAM.py >= lo) drawFloor(c);
     var walls = [[xf, lo, -Z, xf, lo, Z, xf, hi, Z, xf, hi, -Z], [-X, lo, zf, X, lo, zf, X, hi, zf, -X, hi, zf]];
     for (k = 0; k < 2; k++) { quad(c, walls[k]); c.fillStyle = pal.wall; c.fill(); }
     c.beginPath();
@@ -1077,11 +1114,12 @@ function e3Create(el, options) {
     c.strokeStyle = pal.lineS; c.stroke();
   }
   // The zero plane: translucent, so what lies below it shows through, dimmed; a light line at each cell's edge, or at
-  // every few cells' edges when the cells are small (no more than about 24 lines each way).
+  // every few cells' edges when the cells are small (no more than about 24 lines each way). From underneath a chart with nothing below
+  // zero it is a pane in front of all there is to see: then its lines alone.
   function drawPlane(c) {
     var X = geo.X / 2, Z = geo.Z / 2, k, p, sc = Math.ceil(G.C / 24), sr = Math.ceil(G.R / 24);
     quad(c, [-X, 0, -Z, X, 0, -Z, X, 0, Z, -X, 0, Z]);
-    c.fillStyle = pal.plane; c.fill();
+    if (geo.yLo < 0 || CAM.py >= 0) { c.fillStyle = pal.plane; c.fill(); }
     c.lineWidth = 1;
     c.strokeStyle = pal.lineS; c.stroke();
     if (G.R + G.C <= 160) {
@@ -1282,6 +1320,7 @@ function e3Create(el, options) {
     for (var k = 0; k < order.length; k++) {
       var b = B.of[order[k]];
       if (b < 0) continue;
+      painting = order[k];
       var L6 = lut[B.side[b]], x = geo.colX[order[k]], line = L6[top + ((E3_NL * 0.55) | 0)], up = CAM.py > B.y1[b], down = CAM.py < B.y0[b];
       if (!down) wick(c, x, B.lo[b], B.y0[b], line);
       if (!up) wick(c, x, B.y1[b], B.hi[b], line);
@@ -1301,11 +1340,13 @@ function e3Create(el, options) {
     }
   }
   // Ribbons, the farthest row first: the part above zero (side 1) or below it (0). Of each run the tops, the farthest
-  // first, then the end the camera sees, then the long side towards it.
+  // first, then the end the camera sees, then the long side towards it. A part has two such faces: along the figures and at
+  // zero. From E3_ABOVE up the one that looks up is painted; under it each one that the camera sees, the one at zero over the other.
   function drawRibbons(c, side) {
     var Q = geo.rib, rs = e3Far(geo.rowZ, G.R, CAM.pz), alpha = G.R > 1 ? 0.9 : 1, k, q, i, p;
     function h(y) { return side ? (y > 0 ? y : 0) : y < 0 ? y : 0; }
     for (k = 0; k < rs.length; k++) {
+      painting = rs[k];
       var r = rs[k], runs = Q.runs[r], za = geo.rowZ[r] - Q.hd, zb = geo.rowZ[r] + Q.hd, zn = CAM.pz >= geo.rowZ[r] ? zb : za, col = Q.col[r], css = Q.css[r];
       for (q = 0; q < runs.length; q++) {
         var P = runs[q], n = P.length, any = false, mid = [];
@@ -1314,13 +1355,10 @@ function e3Create(el, options) {
         var order = e3Far(mid, n - 1, CAM.px);
         c.lineWidth = 1;
         for (i = 0; i < order.length; i++) {
-          var a = P[order[i]], b = P[order[i] + 1], ya = side ? h(a[1]) : 0, yb = side ? h(b[1]) : 0;
+          var a = P[order[i]], b = P[order[i] + 1];
           if ((a[1] < 0 || b[1] < 0) === !!side) continue; // the other side's piece (none crosses zero)
-          var nx = ya - yb, ny = b[0] - a[0], l = Math.sqrt(nx * nx + ny * ny) || 1;
-          if (nx * (CAM.px - a[0]) + ny * (CAM.py - ya) <= 0) continue; // the camera sees its other side: hidden in the ribbon
-          quad(c, [a[0], ya, za, b[0], yb, za, b[0], yb, zb, a[0], ya, zb]);
-          c.fillStyle = c.strokeStyle = css[level((nx * LW[0] + ny * LW[1]) / l)];
-          c.fill(); c.stroke();
+          if (side || low) ribFace(c, a[0], side ? h(a[1]) : a[1], b[0], side ? h(b[1]) : b[1], za, zb, side ? 1 : -1, css);
+          if (!side || low) ribFace(c, a[0], 0, b[0], 0, za, zb, side ? -1 : 1, css);
         }
         var end = CAM.px > P[n - 1][0] ? P[n - 1] : CAM.px < P[0][0] ? P[0] : null;
         if (end && h(end[1])) {
@@ -1333,12 +1371,21 @@ function e3Create(el, options) {
         p = pj(P[n - 1][0], 0, zn); c.lineTo(p[0], p[1]);
         p = pj(P[0][0], 0, zn); c.lineTo(p[0], p[1]);
         c.closePath();
-        c.fillStyle = e3Rgba(col[lv6[zn === zb ? 4 : 5]], alpha); c.fill();
+        // (Straight before the ribbon's end the camera is between its two long sides and sees neither.)
+        if (!low || CAM.pz > zb || CAM.pz < za) { c.fillStyle = e3Rgba(col[lv6[zn === zb ? 4 : 5]], alpha); c.fill(); }
         c.beginPath();
         for (i = 0; i < n; i++) { p = pj(P[i][0], h(P[i][1]), zn); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }
         c.lineWidth = 1.4; c.strokeStyle = Q.line[r]; c.stroke();
       }
     }
+  }
+  // One of a ribbon's faces between two of its points; up: 1 when it looks up, -1 when down.
+  function ribFace(c, xa, ya, xb, yb, za, zb, up, css) {
+    var nx = (ya - yb) * up, ny = (xb - xa) * up, l = Math.sqrt(nx * nx + ny * ny) || 1;
+    if (nx * (CAM.px - xa) + ny * (CAM.py - ya) <= 0) return; // the camera sees its other side: hidden in the ribbon
+    quad(c, [xa, ya, za, xb, yb, za, xb, yb, zb, xa, ya, zb]);
+    c.fillStyle = c.strokeStyle = css[level((nx * LW[0] + ny * LW[1]) / l)];
+    c.fill(); c.stroke();
   }
 
   // Prices of the page's or the reader's own on a chart of one row: lines across at a price, in the middle of the candles'
@@ -1407,6 +1454,16 @@ function e3Create(el, options) {
   }
   function alignOf(d) { return d[0] > 0.38 ? "left" : d[0] < -0.38 ? "right" : "center"; }
   function baseOf(d) { return d[1] > 0.38 ? "top" : d[1] < -0.38 ? "bottom" : "middle"; }
+  // Under E3_ABOVE the names go round their edge without a jump: written about their middle, pushed out along d, and more and more
+  // straight down as the floor is seen edge on and has no outside of its own on the screen.
+  function lowDir(d) {
+    var m = Math.max(0, 1 - Math.abs(over) / E3_ABOVE), x = d[0] * (1 - m), y = Math.max(0, d[1]) * (1 - m) + m, l = Math.sqrt(x * x + y * y) || 1;
+    return [x / l, y / l];
+  }
+  function lowName(p, d, t, w, h) {
+    var x = p[0] + d[0] * (w / 2 + 5), y = p[1] + d[1] * (h / 2 + 5);
+    return { text: t, x: x, y: y, align: "center", base: "middle", box: e3Box(x, y, w, h, "center", "middle") };
+  }
   function clip(t, n) { return t.length > n ? t.slice(0, n - 1) + "\u2026" : t; }
   function layoutLabels(c) {
     var X = geo.X / 2, Z = geo.Z / 2, lo = geo.yLo, T = geo.ticks, k, p, h = 13, out = { ticks: [], cols: [], rows: [] };
@@ -1419,32 +1476,42 @@ function e3Create(el, options) {
       var tt = tickText(T.ticks[k]);
       out.ticks.push({ text: tt, x: p[0] - 7, y: p[1], align: "right", base: "middle", box: e3Box(p[0] - 7, p[1], textW(c, tt), h, "right", "middle") });
     }
-    // Columns: along the front edge, just outside it.
-    var zn = CAM.pz >= 0 ? Z : -Z, sz = zn > 0 ? 1 : -1, dC = screenDir(0, lo, zn, 0, sz * 0.4), aC = alignOf(dC), bC = baseOf(dC);
+    // Columns: along the front edge, just outside it. From underneath the floor's far edges are the lowest on the screen, and the near
+    // ones lie across the picture: the names stand at the far ones then.
+    var zn = (CAM.pz >= 0) !== under ? Z : -Z, sz = zn > 0 ? 1 : -1, dC = screenDir(0, lo, zn, 0, sz * 0.4), aC = alignOf(dC), bC = baseOf(dC);
+    if (low) dC = lowDir(dC);
     for (k = 0; k < G.C; k++) {
       p = pj(geo.colX[k], lo, zn + sz * 0.05);
+      if (low) { ct = clip(G.cols[k], 16); out.cols.push(lowName(p, dC, ct, textW(c, ct), h)); continue; }
       var cx = p[0] + dC[0] * 5, cy = p[1] + dC[1] * 5, ct = clip(G.cols[k], 16);
       out.cols.push({ text: ct, x: cx, y: cy, align: aC, base: bC, box: e3Box(cx, cy, textW(c, ct), h, aC, bC) });
     }
-    // Rows: along the side edge nearer the camera.
-    var xn = CAM.px >= 0 ? X : -X, sx = xn > 0 ? 1 : -1, dR = screenDir(xn, lo, 0, sx * 0.4, 0), aR = alignOf(dR), bR = baseOf(dR);
+    // Rows: along the side edge nearer the camera (the farther one from underneath).
+    var xn = (CAM.px >= 0) !== under ? X : -X, sx = xn > 0 ? 1 : -1, dR = screenDir(xn, lo, 0, sx * 0.4, 0), aR = alignOf(dR), bR = baseOf(dR);
+    if (low) dR = lowDir(dR);
     for (k = 0; k < G.R; k++) {
       p = pj(xn + sx * 0.05, lo, geo.rowZ[k]);
       var rx = p[0] + dR[0] * 5, ry = p[1] + dR[1] * 5, rt = clip(G.rows[k], 18), room = aR === "right" ? rx - 3 : aR === "left" ? L.W - rx - 3 : Infinity;
+      if (low) room = 2 * Math.min((L.W - 3 - rx) / Math.max(0.01, 1 + dR[0]), (rx - 3) / Math.max(0.01, 1 - dR[0]));
       // A letter less each time, down to three and the dots: a text that is as long as it was would keep the page here for ever.
       while (rt.length > 4 && textW(c, rt) > room) rt = rt.slice(0, rt.charAt(rt.length - 1) === "\u2026" ? -2 : -1) + "\u2026";
-      out.rows.push({ text: rt, x: rx, y: ry, align: aR, base: bR, box: e3Box(rx, ry, textW(c, rt), h, aR, bR) });
+      out.rows.push(low ? lowName(p, dR, rt, textW(c, rt), h) : { text: rt, x: rx, y: ry, align: aR, base: bR, box: e3Box(rx, ry, textW(c, rt), h, aR, bR) });
     }
     return out;
   }
   function drawLabels(c) {
     var names = layoutLevels(c), A = layoutLabels(c), taken = names.map(function (n) { return n.box; }), k, i;
+    // (Under E3_ABOVE no name stands on the mark in the corner.)
+    if (low) taken.push({ l: 0, t: L.H - 27, r: 178, b: L.H });
     function boxes(list) { var b = []; for (var q = 0; q < list.length; q++) b.push(list[q].box); return b; }
-    var keepT = e3Thin(boxes(A.ticks), [], 1);
+    // From underneath the rows' names can stand on the figures' side: a ribbon's name goes before a figure of the axis.
+    var keepR = under ? e3Thin(boxes(A.rows), taken, 4) : null;
+    for (k = 0; under && k < keepR.length; k++) taken.push(A.rows[keepR[k]].box);
+    var keepT = e3Thin(boxes(A.ticks), under ? taken : [], 1);
     for (k = 0; k < keepT.length; k++) taken.push(A.ticks[keepT[k]].box);
     var keepC = e3Thin(boxes(A.cols), taken, 4);
     for (k = 0; k < keepC.length; k++) taken.push(A.cols[keepC[k]].box);
-    var keepR = e3Thin(boxes(A.rows), taken, 4);
+    if (!under) keepR = e3Thin(boxes(A.rows), taken, 4);
     lab = A;
     A.levels = names;
     c.lineWidth = 3;
@@ -1504,7 +1571,8 @@ function e3Create(el, options) {
       }
       c.fillStyle = pal.accentSoft; c.fill();
       c.lineWidth = 2; c.strokeStyle = pal.accent; c.stroke();
-      at = pj(x, B.hi ? B.hi[b] : v < 0 ? B.y0[b] : B.y1[b], z).slice();
+      // The end of it that the reader sees: from underneath the lower one.
+      at = CAM.py < 0 ? pj(x, B.lo ? B.lo[b] : B.y0[b], z).slice() : pj(x, B.hi ? B.hi[b] : v < 0 ? B.y0[b] : B.y1[b], z).slice();
     } else {
       // The surface: the cell's row and column traced across it, a line down to zero and a dot on the cell.
       c.lineWidth = 1.5; c.strokeStyle = pal.accentLine;
@@ -1549,7 +1617,8 @@ function e3Create(el, options) {
     tip.hidden = false;
     var tw = tip.offsetWidth || 120, th = tip.offsetHeight || 40, x = at[0] + 14, y = at[1] - th - 10;
     if (x + tw > L.W - 4) x = at[0] - 14 - tw;
-    if (y < 4) y = at[1] + 14;
+    // From underneath a bar comes down towards the reader: the readout stands under its end, over it where there is no room.
+    if (y < 4 || (CAM.py < 0 && at[1] + 14 + th <= L.H - 4)) y = at[1] + 14;
     tip.style.left = Math.round(e3Clamp(x, 4, Math.max(4, L.W - tw - 4))) + "px";
     tip.style.top = Math.round(e3Clamp(y, 4, Math.max(4, L.H - th - 4))) + "px";
   }
@@ -1564,8 +1633,17 @@ function e3Create(el, options) {
     dx = a[0] + dx * u - x; dy = a[1] + dy * u - y;
     return dx * dx + dy * dy;
   }
+  // Under E3_ABOVE a candle or a ribbon is found by the faces that are painted: they are painted once more, on a canvas that only
+  // asks which of them hold the point. The answer is the last one's candle or row, -1 for none.
+  function painted(x, y) {
+    var pts = [], hit = -1, none = function () {}, add = function (a, b) { pts.push(a, b); }, first = CAM.py >= 0 ? 0 : 1;
+    var c = { beginPath: function () { pts = []; }, moveTo: add, lineTo: add, closePath: none, stroke: none, fill: function () { if (e3Inside(pts, 0, pts.length / 2, x, y)) hit = painting; } };
+    if (geo.mode === "candles") drawCandles(c); else { ribColors(); drawRibbons(c, first); drawRibbons(c, 1 - first); }
+    return hit;
+  }
   function pickForm(x, y) {
-    var best = -1, bd = 32 * 32, j, d, k;
+    var best = -1, bd = 32 * 32, j, d, k, seen = low ? painted(x, y) : -1;
+    if (seen >= 0 && geo.mode === "candles") return seen;
     if (geo.mode === "candles") {
       for (j = 0; j < G.C; j++) {
         var b = geo.bars.of[j];
@@ -1577,7 +1655,8 @@ function e3Create(el, options) {
     }
     var rs = e3Far(geo.rowZ, G.R, CAM.pz);
     for (k = rs.length - 1; k >= 0; k--) {
-      var r = rs[k], zf = CAM.pz >= geo.rowZ[r] ? geo.rowZ[r] + geo.rib.hd : geo.rowZ[r] - geo.rib.hd, runs = geo.rib.runs[r], q, i, p, inside = false;
+      var r = rs[k], zf = CAM.pz >= geo.rowZ[r] ? geo.rowZ[r] + geo.rib.hd : geo.rowZ[r] - geo.rib.hd, runs = geo.rib.runs[r], q, i, p, inside = seen === r;
+      if (seen >= 0 && !inside) continue;
       for (q = 0; q < runs.length && !inside; q++) {
         var pts = [], P = runs[q];
         for (i = 0; i < P.length; i++) { p = pj(P[i][0], P[i][1], zf); pts.push(p[0], p[1]); }
@@ -1683,9 +1762,14 @@ function e3Create(el, options) {
   }
   // Any touch of the chart stops the turning: the reader has taken over.
   function touched() { stopAnim(); if (spin) { setSpin(false); o.autoRotate = false; emit("options", { autoRotate: false }); } }
+  // A tilt below level with its minus as the language writes it.
+  function tiltText(d) {
+    var f = d < 0 ? e3NF(o.locale || "en", { maximumFractionDigits: 0 }, "n0") : null;
+    return f ? f.format(d).replace(/-/g, "\u2212") : String(d || 0);
+  }
   function sayView() {
     var deg = function (r) { return Math.round(((r * 180 / Math.PI) % 360 + 360) % 360); };
-    announce(e3Fill(W.sayView, { yaw: deg(cam.yaw), pitch: Math.round(cam.pitch * 180 / Math.PI), zoom: e3FmtPct(cam.zoom * 100, 0, o.locale, false) }));
+    announce(e3Fill(W.sayView, { yaw: deg(cam.yaw), pitch: tiltText(Math.round(cam.pitch * 180 / Math.PI)), zoom: e3FmtPct(cam.zoom * 100, 0, o.locale, false) }));
   }
 
   // ---- pointer, touch, wheel and keyboard ----

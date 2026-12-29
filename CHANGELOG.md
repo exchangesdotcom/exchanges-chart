@@ -4,6 +4,17 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.15.0 (December 2026)
+
+**3D charts can be looked at from underneath.**
+
+- **The tilt goes on past level**, down to 83 degrees below, by mouse, finger and keys, in `surface()` and in a price chart's 3D view. What has fallen below
+  zero then stands in front, lit from below, with the dates and names along the lowest edge and the readout beside what it is about. The chart still never goes
+  over the top, and Reset view leads back.
+- **`setView()` and `view` of `ExchangesChart.surface()` take a `pitch` below 0**, down to -1.45. Until now such a value gave the lowest look from above. A
+  first view outside the limits is held to them.
+- Nothing changes in a look from above: the first view, the way a drag turns the chart and every picture are as in 1.14.1.
+
 ## 1.14.1 (December 2026)
 
 - **The mark opens its page.** A mouse's click on "Charts by Exchanges.com" opened nothing, on price charts and in 3D: the chart took the press for the
