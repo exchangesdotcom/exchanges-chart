@@ -68,6 +68,27 @@ function ecmGuard(win, stage, el, put) {
   }
   return { now: now, stop: function () { off = true; if (mo) mo.disconnect(); mo = null; } };
 }
+// Whether an event stands on a link inside the chart: the mark, a page's own name above it (options.brand).
+function ecmLinkAt(stage, e) {
+  for (var n = e && e.target; n && n !== stage; n = n.parentNode) if (/^a$/i.test(n.tagName || "") && n.getAttribute && n.getAttribute("href")) return true;
+  return false;
+}
+// The mouse on such a link. A press on the chart takes the pointer (capture) for the drag it may become, and the browser
+// then gives the click to the chart and not to the link, which never opened (to 1.14.0). So a press on a link takes the
+// pointer only once it moves: a click opens the link, and a drag that starts there still moves the chart and opens nothing.
+// Returns press(step, e): 1 the mouse went down, 2 it dragged, 0 it is over; true when it was on a link and had not moved.
+function ecmPress(on, stage, capture) {
+  var at = 0; // 1: held on a link; 2: dragged from one, so that the click to come is none
+  on(stage, "dragstart", function (e) { if (ecmLinkAt(stage, e)) e.preventDefault(); });
+  on(stage, "click", function (e) { if (at > 1 && e.detail && ecmLinkAt(stage, e)) e.preventDefault(); at = 0; }, true);
+  return function (step, e) {
+    var held = at === 1;
+    if (step === 1) at = ecmLinkAt(stage, e) ? 1 : 0;
+    else if (held) at = step;
+    if (step === 1 ? !at : held && step) capture(e);
+    return held;
+  };
+}
 // Draws the mark on a canvas, its top left corner at x, y and h high (the canvas's own pixels), on a pale plate of the
 // chart's background where one is given; returns its width. Without Path2D the words are written in the canvas's font.
 function ecmDraw(win, c, x, y, h, ink, soft, plate) {
@@ -87,4 +108,4 @@ function ecmDraw(win, c, x, y, h, ink, soft, plate) {
   return ECM_W * k;
 }
 
-export { ECM_TEXT, ECM_HOME, ECM_W, ECM_H, ecmOurs, ecmSvg, ecmPut, ecmGuard, ecmDraw };
+export { ECM_TEXT, ECM_HOME, ECM_W, ECM_H, ecmOurs, ecmSvg, ecmPut, ecmGuard, ecmLinkAt, ecmPress, ecmDraw };

@@ -67,7 +67,7 @@
 
 import { hsOk, hsMs, hsFromMs } from "./series-view.js";
 // The mark "Charts by Exchanges.com" on every chart, in the same wrapper (scripts/build.mjs).
-import { ecmDraw, ecmGuard, ecmPut } from "./chart-mark.js";
+import { ecmDraw, ecmGuard, ecmPress, ecmPut } from "./chart-mark.js";
 
 // ======================================================================================================================
 // 1. Small helpers
@@ -1715,6 +1715,7 @@ function e3Create(el, options) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   function capture(e) { try { if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId); } catch (x) { /* the pointer is gone */ } }
+  var press = ecmPress(on, stage, capture); // a press on the mark, a link on the chart
   function cursor(k) {
     stage.classList.remove("e3-grab", "e3-grabbing");
     if (k) stage.classList.add(k);
@@ -1728,7 +1729,7 @@ function e3Create(el, options) {
     var pt = local(e);
     if (e.pointerType === "touch") { touchDown(e, pt); return; }
     if (e.button !== 0) return;
-    capture(e);
+    press(1, e);
     drag = { id: e.pointerId, x0: pt.x, y0: pt.y, yaw0: cam.yaw, pitch0: cam.pitch, moved: false };
     cursor("e3-grabbing");
   }
@@ -1738,7 +1739,7 @@ function e3Create(el, options) {
     if (e.pointerType === "touch") { touchMove(e, pt); return; }
     if (drag && drag.id === e.pointerId) {
       var dx = pt.x - drag.x0, dy = pt.y - drag.y0;
-      if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; setHover(-1, ""); }
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; press(2, e); setHover(-1, ""); }
       if (drag.moved) turn(drag, dx, dy);
       return;
     }
@@ -1750,6 +1751,7 @@ function e3Create(el, options) {
     if (e.pointerType === "touch") { touchUp(e, false); return; }
     if (!drag || drag.id !== e.pointerId) return;
     drag = null;
+    press(0);
     cursor("e3-grab");
     var pt = local(e);
     setHover(pick(pt.x, pt.y), "mouse");
@@ -1757,9 +1759,11 @@ function e3Create(el, options) {
   function onCancel(e) {
     if (e.pointerType === "touch") { touchUp(e, true); return; }
     drag = null;
+    press(0);
     cursor("e3-grab");
   }
   function onLeave(e) {
+    if (e.pointerType !== "touch" && press(0)) drag = null;
     if (e.pointerType === "touch" || drag) return;
     if (hoverSrc === "mouse") setHover(-1, "");
   }

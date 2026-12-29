@@ -67,7 +67,7 @@
 
 import { hsSMA, hsEMA, hsRSI, hsMACD, hsBoll, hsDonchian, hsATR, hsROC, hsWMA, hsHMA, hsVWMA, hsKeltner, hsSAR, hsIchimoku, hsSupertrend, hsLinReg, hsStoch, hsStochRSI, hsCCI, hsWillR, hsADX, hsOBV, hsMom, hsMFI, hsCMF, hsAO, hsTRIX, hsRMA, hsStdev, hsSource, hsMA, hsDEMA, hsTEMA, hsKAMA, hsALMA, hsMcGinley, hsPctB, hsBBW, hsHistVol, hsAroon, hsVortex, hsChop, hsDPO, hsPPO, hsTSI, hsUO, hsConnorsRSI, hsFisher, hsCoppock, hsKST, hsElderRay, hsForce, hsEOM, hsADL, hsChaikinOsc, hsKlinger, hsPVT, hsRelVol, hsVWAP, hsVolProfile, hsPivots, hsHiLoSpan, hsFractals, hsZigZag, hsChandelier, hsCandles, HS_PATTERNS } from "./series-view.js";
 // The mark "Charts by Exchanges.com" on every chart (22 December 2026); in the same wrapper, like the licence below.
-import { ecmDraw, ecmGuard, ecmPut } from "./chart-mark.js";
+import { ecmDraw, ecmGuard, ecmLinkAt, ecmPress, ecmPut } from "./chart-mark.js";
 // The licence key (round 4; src/chart-licence.js): since 1.14.0 a page's own name above the mark needs none, and a key is
 // only checked and reported. scripts/build.mjs puts the file into the same wrapper, so this line is dropped there like the one above.
 import { ecLicenceCheck } from "./chart-licence.js";
@@ -3768,6 +3768,7 @@ function ecCreate(el, options) {
     setCross(idxAt(pt.x), pt.y, z.p, src);
   }
   function capture(e) { try { if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId); } catch (x) { /* the pointer is gone */ } }
+  var press = ecmPress(on, stage, capture); // a press on the mark or another link on the chart
   function cursor(k) {
     stage.classList.remove("ec-grab", "ec-grabbing", "ec-ns", "ec-ew", "ec-cross", "ec-move", "ec-evt-on");
     if (k) stage.classList.add(k);
@@ -3811,9 +3812,10 @@ function ecCreate(el, options) {
     if (e.button !== 0) return;
     closeMenu(false);
     if (axDown(pt, z, e, false)) return; // AX
-    if (drawDown(pt, z, e)) return;
+    // What lies under a link is not taken up by a click on the link, unless a tool is at work.
+    if ((tool || pick || noteEd || !ecmLinkAt(stage, e)) && drawDown(pt, z, e)) return;
     if (!z) return;
-    capture(e);
+    press(1, e);
     pd = { id: e.pointerId, k: z.k, p: z.p, x0: pt.x, y0: pt.y, v0: { from: view.from, to: view.to }, min: z.p ? z.p.min : 0, max: z.p ? z.p.max : 0, moved: false, S: [] };
     samplesPush(pd.S, pt.x);
     if (z.k === "plot") cursor("ec-grabbing");
@@ -3825,7 +3827,7 @@ function ecCreate(el, options) {
     if (ghost(e)) return;
     if (axMove(pt, e)) return; // AX
     if (drawMove(pt)) return;
-    if (pd && pd.id === e.pointerId) { dragTo(pd, pt); return; }
+    if (pd && pd.id === e.pointerId) { dragTo(pd, pt); if (pd.moved) press(2, e); return; }
     if (overTip(pt)) return; // R5-access
     var z = zoneAt(pt);
     var axc = pd || tool ? "" : axFirst("hover", pt, z); // AX
@@ -3862,6 +3864,7 @@ function ecCreate(el, options) {
     var g = pd;
     pd = null;
     cursor("ec-cross");
+    if (press(0)) return; // a click on a link is the link's
     if (!g.moved) axAll("tap", local(e), zoneAt(local(e)), false); // R5-access: a click that dragged nothing
     if (g.k === "plot" && g.moved) fling(velocity(g.S));
     if (g.k === "axis" && g.moved) emit("panes"); // R5-share
@@ -3871,8 +3874,10 @@ function ecCreate(el, options) {
     if (e.pointerType === "touch") { touchUp(e, true); return; }
     axUp(local(e), e, true); // AX
     pd = null;
+    press(0);
   }
   function onLeave(e) {
+    if (e.pointerType !== "touch" && press(0)) pd = null;
     if (e.pointerType === "touch" || pd) return;
     hideCross();
   }
@@ -4126,35 +4131,37 @@ function ecCreate(el, options) {
   // ---- the lines between panes ----
   function buildSeps() {
     while (seps.firstChild) seps.removeChild(seps.firstChild);
-    for (var k = 1; k < panes.length; k++) (function (k) {
-      var s = mk("div", "ec-sep", seps);
-      s.tabIndex = 0;
-      attr(s, "role", "separator");
-      attr(s, "aria-orientation", "horizontal");
-      attr(s, "aria-label", W.resize + ": " + (panes[k].ind.R.vol ? W.volumeW : indName(panes[k].ind))); // R5-access: which pane
-      attr(s, "aria-valuemin", 0); attr(s, "aria-valuemax", 100);
-      var g = null;
-      function moveBy(dy) {
-        var a = panes[k - 1], b = panes[k];
-        if (!a || !b) return;
-        var tot = a.h + b.h, na = ecClamp(a.h + dy, Math.min(EC_MIN_PANE, tot / 2), tot - Math.min(EC_MIN_PANE, tot / 2)), wt = a.weight + b.weight;
-        a.weight = wt * na / tot; b.weight = wt - a.weight;
-        stackPanes();
-        want(EC_FLAGS.base);
-      }
-      on(s, "pointerdown", function (e) { e.stopPropagation(); e.preventDefault(); g = { y: e.clientY, y0: e.clientY }; try { s.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } });
-      on(s, "pointermove", function (e) { if (!g) return; e.stopPropagation(); moveBy(e.clientY - g.y); g.y = e.clientY; });
-      on(s, "pointerup", function (e) { if (g && Math.abs(e.clientY - g.y0) < 3) axAll("sep", k, moveBy); else if (g) emit("panes"); g = null; e.stopPropagation(); }); // R5-access: a click; R5-share: "panes"
-      on(s, "pointercancel", function () { g = null; });
-      on(s, "keydown", function (e) {
-        var dy = e.key === "ArrowUp" ? -10 : e.key === "ArrowDown" ? 10 : e.key === "PageUp" ? -40 : e.key === "PageDown" ? 40 : 0;
-        if (!dy) return;
-        e.preventDefault();
-        moveBy(e.shiftKey ? dy * 4 : dy);
-        emit("panes"); // R5-share
-      });
-      s._k = k;
-    })(k);
+    for (var k = 1; k < panes.length; k++) sepAdd(k);
+  }
+  // The line between pane k and the one above it. A second pane is an indicator's, so this comes with the site's second script.
+  function sepAdd(k) {
+    var s = mk("div", "ec-sep", seps);
+    s.tabIndex = 0;
+    attr(s, "role", "separator");
+    attr(s, "aria-orientation", "horizontal");
+    attr(s, "aria-label", W.resize + ": " + (panes[k].ind.R.vol ? W.volumeW : indName(panes[k].ind))); // R5-access: which pane
+    attr(s, "aria-valuemin", 0); attr(s, "aria-valuemax", 100);
+    var g = null;
+    function moveBy(dy) {
+      var a = panes[k - 1], b = panes[k];
+      if (!a || !b) return;
+      var tot = a.h + b.h, na = ecClamp(a.h + dy, Math.min(EC_MIN_PANE, tot / 2), tot - Math.min(EC_MIN_PANE, tot / 2)), wt = a.weight + b.weight;
+      a.weight = wt * na / tot; b.weight = wt - a.weight;
+      stackPanes();
+      want(EC_FLAGS.base);
+    }
+    on(s, "pointerdown", function (e) { e.stopPropagation(); e.preventDefault(); g = { y: e.clientY, y0: e.clientY }; try { s.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } });
+    on(s, "pointermove", function (e) { if (!g) return; e.stopPropagation(); moveBy(e.clientY - g.y); g.y = e.clientY; });
+    on(s, "pointerup", function (e) { if (g && Math.abs(e.clientY - g.y0) < 3) axAll("sep", k, moveBy); else if (g) emit("panes"); g = null; e.stopPropagation(); }); // R5-access: a click; R5-share: "panes"
+    on(s, "pointercancel", function () { g = null; });
+    on(s, "keydown", function (e) {
+      var dy = e.key === "ArrowUp" ? -10 : e.key === "ArrowDown" ? 10 : e.key === "PageUp" ? -40 : e.key === "PageDown" ? 40 : 0;
+      if (!dy) return;
+      e.preventDefault();
+      moveBy(e.shiftKey ? dy * 4 : dy);
+      emit("panes"); // R5-share
+    });
+    s._k = k;
   }
   function placeSeps() {
     var list = seps.childNodes;

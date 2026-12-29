@@ -1,6 +1,6 @@
-# The source of ExchangesChart 1.14.0
+# The source of ExchangesChart 1.14.1
 
-Every file that the released files of version 1.14.0 are made from, each as the build read it. They are plain ES5 scripts with `import` and
+Every file that the released files of version 1.14.1 are made from, each as the build read it. They are plain ES5 scripts with `import` and
 `export` lines, four stylesheets, the TypeScript types and three small wrappers. The library has no dependencies. Licence: the Apache License 2.0
 ([`LICENSE.txt`](../LICENSE.txt), [`NOTICE.txt`](../NOTICE.txt)).
 

@@ -4,6 +4,13 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.14.1 (December 2026)
+
+- **The mark opens its page.** A mouse's click on "Charts by Exchanges.com" opened nothing, on price charts and in 3D: the chart took the press for the
+  start of a drag. A click now opens the link, and so does one on the name you set with `brand`. A drag that starts there still moves the chart. A
+  tap and the Enter key worked before, and do so still.
+- Nothing else changes: every chart, option and file works as in 1.14.0.
+
 ## 1.14.0 (December 2026)
 
 **Your own name on the chart, free for everybody, and a build that anybody can run.**
