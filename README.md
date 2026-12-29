@@ -19,6 +19,7 @@ The toolbar of every chart has a Share button: readers save or copy a picture, o
 | [`build/`](build) | The script that makes the library's files from that source |
 | [`starters/`](starters) | A small project each for React, Vue, Svelte, Next.js and Angular |
 | [`examples/`](examples) | 36 complete pages, each a single file that you can open in a browser |
+| [`finos-workspace/`](finos-workspace) | A plugin for [FINOS Workspace](https://github.com/finos-labs/finos-workspace) with two widgets: a price chart and a 3D surface |
 | [`types/`](types) | The library's TypeScript types |
 | [`CHANGELOG.md`](CHANGELOG.md) | What each version brought |
 | [`LICENSE.txt`](LICENSE.txt), [`NOTICE.txt`](NOTICE.txt) | The Apache License 2.0, and the notice of whose work the library is |

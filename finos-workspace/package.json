@@ -1,0 +1,27 @@
+{
+  "name": "exchanges-chart-finos-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A widget plugin for FINOS Workspace: a price chart and a 3D surface, drawn with ExchangesChart",
+  "author": "Exchanges.com (https://exchanges.com)",
+  "homepage": "https://chart.info",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test checks/*.check.mjs",
+    "backend": "node example-backend/backend.mjs",
+    "frame": "node frame/run.mjs"
+  },
+  "dependencies": {
+    "exchanges-chart": "1.14.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.63.0",
+    "zod": "4.6.7"
+  }
+}

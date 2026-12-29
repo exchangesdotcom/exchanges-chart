@@ -1,0 +1,48 @@
+{
+  "manifestVersion": 1,
+  "id": "exchanges-chart",
+  "name": "ExchangesChart",
+  "description": "A price chart with indicators and drawing tools, and a 3D surface for figures such as implied volatility. Drawn with the open-source library ExchangesChart.",
+  "publisher": { "name": "Exchanges.com", "url": "https://chart.info" },
+  "icon": "assets/icon.svg",
+  "host": { "api": 1, "afm": "0.11" },
+  "entry": { "module": "entry.js", "styles": ["entry.css"] },
+  "contributes": {
+    "widgets": [
+      {
+        "id": "price",
+        "name": "Price chart",
+        "description": "Candlesticks from the rows that a backend returns, with indicators, drawing tools and other chart types",
+        "category": "Charts",
+        "handles": [
+          {
+            "type": "exchanges-price",
+            "response": {
+              "accepts": "json",
+              "description": "A list of rows, each with time, open, high, low, close and volume, or an object with that list as bars and with name, symbol, timeZone, session, decimals, source, chartType and indicators beside it."
+            }
+          }
+        ],
+        "permissions": ["core:data:read", "core:state:write", "core:export:provide", "core:download:save", "core:ui:open-link"],
+        "grid": { "w": 24, "h": 16, "minW": 10, "minH": 8 }
+      },
+      {
+        "id": "surface",
+        "name": "3D surface",
+        "description": "A grid of figures in 3D, such as implied volatility by strike and expiry, with gaps where there is no quote",
+        "category": "Charts",
+        "handles": [
+          {
+            "type": "exchanges-surface",
+            "response": {
+              "accepts": "json",
+              "description": "A list of quotes, each with strike, expiry and iv, or an object with that list as quotes, or a grid with z, rows, cols, rowName and colName. Beside them name, format, base, mode and source."
+            }
+          }
+        ],
+        "permissions": ["core:data:read", "core:state:write", "core:export:provide", "core:download:save", "core:ui:open-link"],
+        "grid": { "w": 20, "h": 16, "minW": 10, "minH": 8 }
+      }
+    ]
+  }
+}

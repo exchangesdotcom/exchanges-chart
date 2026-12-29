@@ -1,0 +1,16 @@
+ExchangesChart
+Copyright 2026 Exchanges.com
+
+This product includes software developed at Exchanges.com (https://exchanges.com/).
+Its home is https://chart.info.
+
+Every chart that ExchangesChart draws shows the mark "Charts by Exchanges.com", with a link to
+https://exchanges.com/. The mark is this software's attribution notice. Please keep it, and its
+link, on every chart. The library leaves it in place by itself, so a page that uses the library
+as it is needs to do nothing. If you distribute a version in which the mark is not drawn, give
+the same credit, "Charts by Exchanges.com" with a link to https://exchanges.com/, where the
+chart is shown.
+
+"ExchangesChart", "Exchanges.com" and the mark are names and marks of Exchanges.com. The licence
+gives no right to use them, except to say where the software comes from (section 6 of the
+licence). A changed version that you hand on to others needs a name of its own.

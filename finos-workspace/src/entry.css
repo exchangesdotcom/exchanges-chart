@@ -1,0 +1,44 @@
+.xc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 6px 8px;
+  overflow: hidden;
+  background: var(--xc-background, #ffffff);
+  color: var(--xc-text, #131722);
+  font: 13px/1.45 var(--xc-font, system-ui, sans-serif);
+}
+.xc[data-mode="dark"] {
+  background: var(--xc-background, #0f141c);
+  color: var(--xc-text, #e6ebf2);
+}
+.xc-chart {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.xc-covered {
+  visibility: hidden;
+}
+.xc-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  text-wrap: balance;
+}
+.xc-remark {
+  flex: none;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--xc-line, currentColor);
+  overflow-wrap: anywhere;
+}
+.xc [hidden],
+.xc .xc-gone {
+  display: none !important;
+}
