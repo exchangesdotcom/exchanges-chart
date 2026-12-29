@@ -2319,6 +2319,7 @@ function ecCreate(el, options) {
     want(EC_FLAGS.layout | EC_FLAGS.base | EC_FLAGS.legend | EC_FLAGS.range);
   }
   function emit(name, a, b) {
+    if (glQ) { glQ.push([name, a, b]); return; } // what is told while the drawings are at work in 3D: afterwards, on the chart as it is
     if (name === "options" || name === "drawings") layTouched(name, a);
     if (name === "options" || name === "drawings") TY.emitted(name, a); // TY
     axAll("event", name, a, b); // AX
@@ -3334,7 +3335,7 @@ function ecCreate(el, options) {
     drawDrawings(c, false);
     axAll("over", c, false); // AX
     if (ovInk && !cvO.width) { ovReady(); drawDrawings(c, false); axAll("over", c, false); } // drawn on nothing: once more
-    DX.bar(); // DX
+    if (GL) GL.bar(); else DX.bar(); // DX
     var all = ovInk;
     ovInk = false;
     if (on1) {
@@ -5204,11 +5205,49 @@ function ecCreate(el, options) {
     }
     return out;
   }
+  // The drawings at work in 3D (src/chart-draw3d.js). GL is the 3D view's side of it while its picture of the price is open: glass(), which
+  // gives the bars, the view, the layout, the pane and the crosshair of a flat chart that is as large as the 3D chart's box and has its
+  // prices from edge to edge; over() and bar(), called in place of painting the drawings and of placing their buttons; hit(touch), what
+  // the reader sees under the pointer. inGlass(fn) runs fn, one of the functions of this section, on that chart in place of this one,
+  // so that placing, moving, the magnet and the keys need no second version; what they report is told when this chart is back.
+  var GL = null, glQ = null;
+  function inGlass(fn) {
+    var g = GL && !glQ && panes[0] ? GL.glass(panes[0]) : null, was = [D, view, L, cross, panes[0]], q, k;
+    if (!g) return glQ ? fn() : undefined;
+    q = glQ = [];
+    D = SRC; view = g.view; L = g.L; cross = g.cross; panes[0] = g.pane;
+    try { return fn(); } finally {
+      D = was[0]; view = was[1]; L = was[2]; cross = was[3]; panes[0] = was[4];
+      glQ = null;
+      for (k = 0; k < q.length; k++) emit(q[k][0], q[k][1], q[k][2]);
+    }
+  }
+  // The functions of this section for that view, as ctx.glass().
+  function glassOf() {
+    return {
+      set: function (x) { GL = x; want(EC_FLAGS.over); }, run: inGlass, each: dEach, paint: dPaint, shape: dShape, down: drawDown, move: drawMove, up: drawUp, hover: drawHover,
+      tap: tapTake, dbl: drawDbl, key: drawKey, tool: setTool, back: dBack, drop: dDrop, bar: DX.bar,
+      st: function () { return { tool: tool, need: DRAW_TYPES[tool] || 0, draft: draft, sel: drawSel, drag: dragD, pick: pick, note: noteEd }; }
+    };
+  }
+  // Every drawing that is to be seen now, and last the one being placed: f(dr, isDraft, hot).
+  function dEach(f) {
+    if (DX.hidden() && !draft) return;
+    if (draft && draft.kbd && cross.on) draft.pts[draft.phase] = { t: D.t[cross.i], price: D.c[cross.i] };
+    for (var k = 0; k < drawings.length; k++) f(drawings[k], false, drawings[k].id === drawHot);
+    if (draft) f({ type: draft.type, points: draft.pts.slice(0, draft.phase + 1) }, true, false);
+  }
+  // What was begun with this press, taken back: a second finger came, or the pointer was lost.
+  function dBack() {
+    if (dragD) dragBack(); else if (draft && draft.press) dDrop();
+  }
+  function dDrop() { draft = null; hint.classList.remove("ec-show"); want(EC_FLAGS.over); }
   // What of which drawing is under pt: { dr, part: a handle's k, or "body" }, the topmost first; null when none. A
   // drawing's handles are found while it is selected, and those of two-point lines always (as before).
   function dHit(pt, touch) {
     var r = touch ? 16 : 7, p = dPane(), k, j;
     if (DX.hidden()) return null; // DX
+    if (GL) return GL.hit(touch);
     if (!p || pt.x < 0 || pt.x > L.plotW || pt.y < p.top || pt.y > p.top + p.h) return null;
     for (k = drawings.length - 1; k >= 0; k--) {
       var dr = drawings[k], sh = dShape(dr), sel = dr.id === drawSel;
@@ -5366,7 +5405,7 @@ function ecCreate(el, options) {
       else { var ap = dAt(pt, dTouch).price; pickMode(""); emitAlert(ap); }
       return true;
     }
-    if (!tool && inPlot) {
+    if (!tool && inPlot && !GL) { // in 3D the lines are to look at
       var lk = lineAt(pt, dTouch);
       if (lk) { lineDrag = { ln: lk, y0: pt.y, moved: false }; capture(e); return true; }
     }
@@ -5427,7 +5466,7 @@ function ecCreate(el, options) {
     if (draft && p) {
       if (DX.draftMove(pt)) return true; // DX
       draft.pts[draft.phase] = dAt(pt, dTouch);
-      crossAt(pt, "mouse");
+      if (!GL) crossAt(pt, "mouse");
       want(EC_FLAGS.over);
       return true;
     }
@@ -5548,6 +5587,7 @@ function ecCreate(el, options) {
   // Onto c (the overlay, or the picture toPNG makes: pic true leaves out the handles and the hover).
   function drawDrawings(c, pic) {
     var p = dPane();
+    if (GL && !pic) { GL.over(); return; }
     if (!p || !pal || !D.n || (!drawings.length && !draft)) return;
     if (DX.hidden() && !draft) return; // DX
     if (draft && draft.kbd && cross.on) draft.pts[draft.phase] = { t: D.t[cross.i], price: D.c[cross.i] };
@@ -6471,7 +6511,7 @@ function ecCreate(el, options) {
     fullOn: function () { return fullOn; }, full: function () { toggleFull(); }, save: function () { savePNG(); },
     tableOn: function () { return tblOn; }, table: function () { toggleTable(); },
     replayOn: function () { return !!rp; }, replay: function () { replayPress({ detail: 0 }); }, alert: function () { alertPress({ detail: 0 }); },
-    setTool: setTool,
+    setTool: setTool, only: function () { return GL && GL.only; },
     magnet: function () { o.magnet = o.magnet !== true; emit("options", { magnet: o.magnet }); },
     clearDrawings: function () {
       if (!drawings.length) return;
@@ -6625,6 +6665,7 @@ function ecCreate(el, options) {
     scaleOf: function (p) { if (p.price) { p.mode = scaleMode(); p.F = priceFns(p); } else p.F = ecScaleFns("normal"); return p.F; }, fitRange: fitRange,
     openMenu: function () { return openMenu; },
     table: function () { if (tblOn) { visible(); renderTable(); } }, // R6-events: the open data table once more
+    glass: glassOf, // for the drawings in 3D (src/chart-draw3d.js), in section 14
     // R5-share: what a person set up, for getState() and setState(), and the parts of a shared picture.
     pressed: function () { return pressed; }, drawList: drawList, getSpan: getSpan, canvas: function () { return toCanvas(); }, // with the mark: see ecBareFor
 

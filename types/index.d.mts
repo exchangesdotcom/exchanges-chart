@@ -1,4 +1,4 @@
-// Types of exchanges-chart 1.15.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.16.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
@@ -853,6 +853,7 @@ declare namespace ExchangesChart {
     /**
      * The chart in 3D: "price", "compare" (the series of setCompare() side by side), "volume", or true for the picture
      * shown last; false goes back to 2D. Needs exchanges-chart.3d.min.js, which also puts a 3D button on every chart.
+     * The reader's drawings stand in the picture of the price, and the drawing tools work there; it is the same list as in 2D.
      */
     view3d(view: "price" | "compare" | "volume" | boolean | null): Chart;
     /** The 3D picture shown now, "" while the chart is flat. */

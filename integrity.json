@@ -1,10 +1,10 @@
 {
-  "version": "1.15.0",
+  "version": "1.16.0",
   "files": {
     "CHANGELOG.md": {
-      "integrity": "sha384-lsqr5+MhlhrZmsLRuSbiqppsYCI2vPKeB0bizIRYoAUdwf+mMrhLl5blERTErL22",
-      "bytes": 36923,
-      "gzip": 14582
+      "integrity": "sha384-7Kgh9vZxkRO7dlf56FKPSSn3SbetiMandkscLkMxmIx227WaNTTl9Fl2GjROk+KE",
+      "bytes": 38908,
+      "gzip": 15244
     },
     "LICENSE.txt": {
       "integrity": "sha384-II9e1ieUDl5AxyiVq3/FflTua1Sr0kMJ25e6imG7rXg7SiAsA2VemsvEqVsLqM7/",
@@ -17,164 +17,164 @@
       "gzip": 449
     },
     "exchanges-chart-element.mjs": {
-      "integrity": "sha384-FXhDLdnAWzYSAMwsMPINVoK8CdjCD5/Ru2sGvGnLjjsY7cXtdCvk01kbZus9RkH+",
+      "integrity": "sha384-YOAWmr2hsCZHXbR+RG05bXp87Bp6saGxMndtmFCzuf47+ETGFVBY/Isr7Jaq0KEn",
       "bytes": 4223,
       "gzip": 1641
     },
     "exchanges-chart-react.mjs": {
-      "integrity": "sha384-7SOBPRy1vdtPj5dzU8d4A9AZYP77hgjN/hzKSaqOWrQC8SD6fFgM0iriaPXgJHYL",
+      "integrity": "sha384-IOKtvAe1KlH584InBISHvhHsqqrcLF1S3HoN9M6Vh+a9u8uiOuxWXtx6ZOyycPf+",
       "bytes": 4107,
       "gzip": 1562
     },
     "exchanges-chart-vue.mjs": {
-      "integrity": "sha384-6RDQlT30lVzQkCZ1M0FwuTgg6y9QZB9ulmSdBP8pwWcJpNNvdXEgt5cYpaRcfbma",
+      "integrity": "sha384-Q7oap4Q8Prj4akw7j3SyG1MnUsC+yhDWuEzHMnZxIwd9SQkyTMp6zv2pHhTWwpvt",
       "bytes": 3220,
       "gzip": 1365
     },
     "exchanges-chart.3d.min.js": {
-      "integrity": "sha384-tOGyQF0xBOTDZ1og2+Zo1PYwdTWGQLyFGQCAzJOkhtlFvU9fr4FZgtIZu6+C6CcI",
-      "bytes": 98103,
-      "gzip": 38973
+      "integrity": "sha384-m1mABxEjlCA7ij3OuoN3JF8vnRMhiHJsPzG2F0CpBJmXQ6S8ssPX5Npgt8BF1Yl4",
+      "bytes": 129797,
+      "gzip": 51926
     },
     "exchanges-chart.3d.mjs": {
-      "integrity": "sha384-nhyduRTU/iRBiGTQqOzhAA66S/iofl0GKVseA7rGpO5tGtFSQpity+81N/E9Llli",
-      "bytes": 193185,
-      "gzip": 63013
+      "integrity": "sha384-W7u9kh+l74vhfXVa/vqSTDY4kQeTG9dbxhjl5Pj06IxLf7Ht5SPrrlERMuDyjIec",
+      "bytes": 254269,
+      "gzip": 82781
     },
     "exchanges-chart.core.js": {
-      "integrity": "sha384-CqugaWUt1iH7a2iSazbcBNHmDlTiyhcsUqP7AlTeZ327WHKz9l6goINam9RlKQV2",
-      "bytes": 945821,
-      "gzip": 286500
+      "integrity": "sha384-5asewwzYg72QPmNnLl3G15aw7WTH2vin0w2MqpkZCpERTE/nlJGlaEvmUgrggGww",
+      "bytes": 948701,
+      "gzip": 287518
     },
     "exchanges-chart.core.min.js": {
-      "integrity": "sha384-9VS1z4butH4PbSB8RGmX2jO//PNkS9bakBVriFnqIlnOTIrG+/4RFKnHfRVMRRWd",
-      "bytes": 466499,
-      "gzip": 164871
+      "integrity": "sha384-y0TjwSp7T6fjLjfxO+fgLGM4pgInGmqZj41XeVKTJKF3+DFelXjuvXlEqiK+T/gn",
+      "bytes": 467558,
+      "gzip": 165311
     },
     "exchanges-chart.core.mjs": {
-      "integrity": "sha384-Zu3FFwkAlfQPUVVTtl+ro2OOUwQ7OrxH0kAthKpiEOUo4yytNaXOWH11R6C6uneR",
-      "bytes": 946345,
-      "gzip": 286578
+      "integrity": "sha384-yYH2MPxksNiIm0jtYpBXUfYBfCNAvVDlilseXthxbByZpBsHNsuuxhiRCp0jn72h",
+      "bytes": 949225,
+      "gzip": 287596
     },
     "exchanges-chart.css": {
-      "integrity": "sha384-ZGUMpOFLRF5Jk8apqC7tquFz5oXqxRhdRlNqdUXqh3g8eHoqmvvoobSdwxSc82fP",
-      "bytes": 112485,
-      "gzip": 20533
+      "integrity": "sha384-ufNsQPyw3HzNvniqn6xnmMVztLT/xCbqANyGi/4kHEziggrcGIEbOcElF5SLIMOK",
+      "bytes": 112740,
+      "gzip": 20611
     },
     "exchanges-chart.d.ts": {
-      "integrity": "sha384-AaIHdPCmIFm2tp+A7zXQySGY5KP62QiEVpW8ZE0Ctj54uLDNllvHFHjwIQ6ANEpo",
-      "bytes": 74916,
-      "gzip": 22537
+      "integrity": "sha384-bW34svuaIG3snYprywohIGlSkzNMmJdnGM0laE0+5ibQyzn+E90JOB34+HdPun3L",
+      "bytes": 75044,
+      "gzip": 22583
     },
     "exchanges-chart.drawings.min.js": {
-      "integrity": "sha384-4F5qDYzH6z8yhLPaOZ3T15mbksEml6t17I/uLnQr4B+VFcesPQt6yTynYNS9Jusg",
+      "integrity": "sha384-4ZX+/ls7TacvoQ+cEZ9ROqyvZjNVcwrBNLoaBmujU+uLCTB5KTABKo4CL3X3pdEe",
       "bytes": 64316,
       "gzip": 23894
     },
     "exchanges-chart.drawings.mjs": {
-      "integrity": "sha384-B3chwslXzxs3LrzpwfE9Nl2k8mraJPQYj7CHqVj6d7pgemx0spZ5QsAQyliRkdCN",
+      "integrity": "sha384-cfAzyfaslH5fvRPDA74ux9bQQtE262bkaGFY7/QTBYpvoE6K39KnYxT27ZF7F4S1",
       "bytes": 119735,
       "gzip": 35653
     },
     "exchanges-chart.events.min.js": {
-      "integrity": "sha384-jqcRgcLr9n/aH2fG0SfFXLOKx4elQbQlbJani+4QDV0DHchMi+uTgjugZesCVAIB",
+      "integrity": "sha384-pjn5Yt3FKFgYuSEYnLQG+hto7qJNiPTecbFNhu3iXaoDAeje6shC/KXCNvFOOwSA",
       "bytes": 16768,
       "gzip": 7396
     },
     "exchanges-chart.events.mjs": {
-      "integrity": "sha384-A5AkRnE7okhba7gzWFw7h34PB5l/P1vcEKfF0omLwIsuV2/W7XEoOMlJ6vE0H8ZZ",
+      "integrity": "sha384-X02WP7xn6SvvlbH+Bj5QpALoyFjfAmHueNVqVNRAw8cXQE/9zQuilA2DafHCrviS",
       "bytes": 35833,
       "gzip": 12309
     },
     "exchanges-chart.feeds.min.js": {
-      "integrity": "sha384-80KxtwJqxfZCvYKjEC0jwJXJPo657UrH4i1/E3524Fp0FibMWtRyW4JCMe/XGwkN",
+      "integrity": "sha384-uP0tsMcf9Q2d+7Gg7WdQJ9kn0RvUwYfECu8eAWiEXlR/r8BMU6b0t4Plhvue262+",
       "bytes": 22012,
       "gzip": 8367
     },
     "exchanges-chart.feeds.mjs": {
-      "integrity": "sha384-b/iaMNBNcw/j/Tijhpp/kpqzJthO313bSC0x4hEyg1g45G+60iXXvfsdcb65D9FV",
+      "integrity": "sha384-1MUVGhsiguaH4NhwXh9UV+oT1KxfvtfzmqHYDitq59lDjo99Yq0AmNyjE/UJKA+E",
       "bytes": 49900,
       "gzip": 14552
     },
     "exchanges-chart.formulas.min.js": {
-      "integrity": "sha384-TVLfTHFYvaiK/5g2UWR+rbQNsJEfRrJTIZESYNH35qZItjsfxSyr+1AcZB3Acmul",
+      "integrity": "sha384-CQAy7YKMPepXjpdcm/VWxkyT2WWPPMAeCzMj3UYUEzBsrYR1Ap410Vn9EYQ4pK1g",
       "bytes": 41359,
       "gzip": 15881
     },
     "exchanges-chart.formulas.mjs": {
-      "integrity": "sha384-od+rXyCCbXDozYFau7scjsX4i41JPrxUQPaQb14tfrtpbV+uh/+Is1rRufEpNheO",
+      "integrity": "sha384-IgQNQaZh5EyMafSNbISsTas9FXKaH26/Ru2B9unvXewtM4tLo5aQ0Rpqrr4tt7tT",
       "bytes": 84450,
       "gzip": 26904
     },
     "exchanges-chart.js": {
-      "integrity": "sha384-84Ld4PoRKHJn0hX2/IEPG9xWCHFKncEr3z2oLWliKSq6nL6gyI1RZOHCx6lGwrJV",
-      "bytes": 1804030,
-      "gzip": 539300
+      "integrity": "sha384-8XxgS4NuoRLIlLwD4skIyiRw8dPRWhXYHxPaV0NNl/Bz87rdOo3usgCZCvyFWL0N",
+      "bytes": 1807048,
+      "gzip": 540342
     },
     "exchanges-chart.min.js": {
-      "integrity": "sha384-964tGxSln9AuHa9+yrptasM+blzsZByRfWbDMcx+SQOzbcl9Pr1ZuiydACiYSIn/",
-      "bytes": 939179,
-      "gzip": 330914
+      "integrity": "sha384-Yy9Wp8vGeJ0lLeB5aAcEiUY2DgO8wUrqRXPkUYHzIcKIhl6/KuORQhbUtIc2hFwI",
+      "bytes": 940317,
+      "gzip": 331436
     },
     "exchanges-chart.mjs": {
-      "integrity": "sha384-ealghJJFtzhhWqU9GhpvPI0qMMdBVON2m9V2cYaMQzbM7qfjc2gjAm5r92s9oivC",
-      "bytes": 1804554,
-      "gzip": 539389
+      "integrity": "sha384-Xxr9MPBPMHuffqempElIT5jyJImrr6R5TCjyEYjrJ5uYo2rZm1feiBa8be5G12+F",
+      "bytes": 1807572,
+      "gzip": 540429
     },
     "exchanges-chart.share.min.js": {
-      "integrity": "sha384-DANiuMaDVhc2HFlpvbuIgSiO1Cyhee10CauKxpC5nzWsgNuxc1pE7/rtbZK7ps0e",
+      "integrity": "sha384-SSVr7S3YxwynGmuSA5ndMmZj5IjliVd+NKhEtwg/lw/AjIb81uK7+7VyLNQmz3Lc",
       "bytes": 50815,
-      "gzip": 22144
+      "gzip": 22145
     },
     "exchanges-chart.share.mjs": {
-      "integrity": "sha384-hxyE9OI/BcEH2vkQDCWT0910nmsZr0ls2QZdlL48rkOZa88fM4WA31eHK6aflWim",
+      "integrity": "sha384-m9E9yZZDPBFqelgy/y10ooQo63DHJAh4coN2wKtiOurfmc22gM8zz6ljEiXkjBHo",
       "bytes": 96369,
       "gzip": 34409
     },
     "exchanges-chart.source.json": {
-      "integrity": "sha384-RDEdSXy2+6OXsXnAtgAPE2tQkm5sVYnifqQgiMVY/i3AgIR34gc1LW/u/D2C4Duo",
-      "bytes": 2363163,
-      "gzip": 699004
+      "integrity": "sha384-h9OMezo+B22Ebx2zaChZTylLOsBlaes5KkpyHwXWlwm31aBe4mt9LgIRPQBis3H6",
+      "bytes": 2428839,
+      "gzip": 719919
     },
     "exchanges-chart.strategy.min.js": {
-      "integrity": "sha384-LHD8wYmed0UPHhfjsbdRA7dWQMHHafkxg1LKFB3PL9egcAwR2WkICiKZiAwtyefe",
+      "integrity": "sha384-VF3shkibwhbsxsDDZODzHbiwapXT3mcXpJtJ8ReS3O6NI/B1pxgwFz4aRItK8v4n",
       "bytes": 59773,
       "gzip": 23497
     },
     "exchanges-chart.strategy.mjs": {
-      "integrity": "sha384-4HuOmdwnw0FPNmWk2hyyUyT63CSh7YLQ0FSSZf3gsBqqTkxf+U/j5vNxf9rhnsEv",
+      "integrity": "sha384-1lady79hDSPa1VLyI/lSd+bV5NlpmewIMnD2RN1tdLsm1unJ7lJ99snzC6AFYX5c",
       "bytes": 120638,
       "gzip": 37657
     },
     "exchanges-chart.studies.min.js": {
-      "integrity": "sha384-MexzXy0yQd0uKGOfA/Bte+kD4Ab8Vsn14y8e4Oj2YeGfeGF9Ze+0Sg6fQknZUn5J",
+      "integrity": "sha384-JNsJfwsrSvCfTg9QPVvrAkpvQylYNueNB5UKJrc1NTNV57z4YGsGIfivuoV+muAB",
       "bytes": 106004,
       "gzip": 35925
     },
     "exchanges-chart.studies.mjs": {
-      "integrity": "sha384-pvQCTR6NiEBBHlcWf6xtO+oeHX3iz58zsLOkC82x8erLRdX8jrh8irMw/s42E2ff",
+      "integrity": "sha384-FBfoCyclcIYVBadtOIQQBmx6obKDDzfsHZfWS9NCn4sqvKUB4g/ect2Z5lUKZR3n",
       "bytes": 203566,
       "gzip": 56323
     },
     "exchanges-chart.trading.min.js": {
-      "integrity": "sha384-Ul8DkSX5Rp9F7yhuHUw3FYmnsYRBlQEQXx+j3QwU8QBIGCRy75vPtdpGZw2uuqW7",
+      "integrity": "sha384-j4rdNtVjfRxqQcgIQ3zSXGJKlTyoOHKUGGPs//wAcCOLkDj3OvUCIduCti/t+wGp",
       "bytes": 138796,
       "gzip": 46914
     },
     "exchanges-chart.trading.mjs": {
-      "integrity": "sha384-bYeE9Ss5WyXg7PMgiTJrlHHsyji8FTHEHJwEXDlMZBwFHpzuMGm/yARcKIHaValO",
+      "integrity": "sha384-cXySyoTqT5QbnDxzH41qggAtREFxSDliEs6Q4qNilkly3P3PDdViI+ACxolaMbu3",
       "bytes": 232897,
       "gzip": 67932
     },
     "exchanges-chart.types.min.js": {
-      "integrity": "sha384-oqQLlb1L6dmtze3AKCMyoxJ7NrOWSZQf5qDqrJgNjwPbiQObPH/0KbltPd76Ph7b",
-      "bytes": 37490,
-      "gzip": 15018
+      "integrity": "sha384-H3f6bN8qtM6rSRog8x7RwN/3mFlnPwhg5tpqkEJCeI74OiMDZnJsWDZIGUbMSiit",
+      "bytes": 37559,
+      "gzip": 15058
     },
     "exchanges-chart.types.mjs": {
-      "integrity": "sha384-NhuLPCrCJoqT+xuaJEqEpuJmr7rkBHrpRkhkXut7FwcKHCqxM3SdoDHRXSWKTVSL",
-      "bytes": 82116,
-      "gzip": 25578
+      "integrity": "sha384-EqyN+ua/qw86odRH1KJcjKc+oz0UcX8n/1sg2m0dj/SHmL5gA6+cyRh7/rEtCpHS",
+      "bytes": 82254,
+      "gzip": 25626
     },
     "exchanges-chart.words.ar.json": {
       "integrity": "sha384-JZukhTdTZjqACsVxF8rciVUWLKDzAKnMCOo/v06gcTTJV1f6mWJo2GuPY/mufK14",

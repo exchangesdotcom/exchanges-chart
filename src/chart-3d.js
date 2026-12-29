@@ -44,7 +44,10 @@
 // of a cell: { head, value, more: [[name, text]], dir }); tick(v) (a figure on the axis); narrow (the width in px
 // under which the buttons show their icons alone, 560); picture (the sources under a
 // saved picture, a text or a function that gives it); share(handle, button): the Share button was pressed (without it there is
-// none); the page opens the window (echShare3 in src/chart-share.js), which draws on handle.canvas().
+// none); the page opens the window (echShare3 in src/chart-share.js), which draws on handle.canvas(); layer (what else is painted among
+// candles or a single ribbon and takes a part of the pointer and the keys: a price chart's drawings, src/chart-draw3d.js. None of its functions
+// is asked for by a chart without one: first(c), cell(c, j, when), last(c), words(c), names(), over(c), down, move, up, tap, dbl, pinch, cursor,
+// leave, key, hover, busy, pic).
 // Three for how bars look (27 December 2026), each off unless asked for: barShape "tube" (round bars; "box"); rowColors, a list with a
 // colour for each row of bars, or a list of colours from the smallest figure to the largest, null for the usual ones (the colour key
 // then has a scale for each row, up to E3_KEYS); shades "strong" (from pale to dark, so that figures are told apart by their colour;
@@ -577,7 +580,7 @@ function e3LutOf(of, strong) {
 var E3_DEFAULTS = {
   mode: "surface", theme: "site", locale: "en", value: null, labels: null, credit: null, source: null, height: null,
   autoRotate: false, title: "", toolbar: true, wheel: "zoom", mesh: "auto",
-  tone: "", home: null, dist: 0, fit: "", views: null, view: "", cell: null, tick: null, picture: null, share: null,
+  tone: "", home: null, dist: 0, fit: "", views: null, view: "", cell: null, tick: null, picture: null, share: null, layer: null,
   barShape: "box", rowColors: null, shades: "soft"
 };
 // The first view: from the front left, a little above. Radians.
@@ -590,6 +593,10 @@ var E3_ZOOM = [0.45, 4];
 var E3_DIST = 6;          // the camera's distance from the target, in world units (the footprint is at most 2 wide)
 var E3_HEIGHT = 1.1;      // the height the tick range takes, in world units
 var E3_SPIN = 0.00012;    // auto-rotate, radians a millisecond (a turn in about 52 seconds)
+// A turn by hand (pace() below), in radians and milliseconds: how far one dot turns and tilts (about a third of a degree), the top
+// speed sideways (150 degrees a second) and in the tilt (110), the most time that is saved up for the next movement, and how soon a
+// turn let go by a finger dies down. Why these: docs/areas/charts/turning.md.
+var E3_HAND = { turn: 0.006, tilt: 0.006, vTurn: 150 * Math.PI / 180000, vTilt: 110 * Math.PI / 180000, save: 40, rest: 250 };
 var E3_KEYS = 8;           // the most rows with a colour scale of their own in the colour key
 var E3_F = { layout: 1, base: 2, over: 4, dom: 8 };
 // The light, in view space (fixed to the viewer): from the upper left, a little in front.
@@ -1066,14 +1073,16 @@ function e3Create(el, options) {
     camera();
     c.lineJoin = "round";
     drawBack(c);
-    var first = CAM.py >= 0 ? 0 : 1;
+    var first = CAM.py >= 0 ? 0 : 1, Y = layer();
+    if (Y) Y.first(c);
     if (geo.mode === "candles") {
       if (!first) drawPlane(c);
       drawLevels(c, 0); drawCandles(c);
       if (first) drawPlane(c);
+      if (Y) Y.last(c);
       drawMarks(c);
     }
-    else if (geo.mode === "ribbons") { ribColors(); drawRibbons(c, first); drawPlane(c); drawRibbons(c, 1 - first); drawLevels(c, nearZ()); drawMarks(c); }
+    else if (geo.mode === "ribbons") { ribColors(); drawRibbons(c, first); drawPlane(c); drawRibbons(c, 1 - first); drawLevels(c, nearZ()); if (Y) Y.last(c); drawMarks(c); }
     else if (geo.mode === "bars") {
       var ob = e3Order(G.R, G.C, geo.rowZ, geo.colX, CAM.px, CAM.pz);
       drawBars(c, ob, first); drawPlane(c); drawBars(c, ob, 1 - first);
@@ -1084,6 +1093,17 @@ function e3Create(el, options) {
     }
     if (geo.yLo < 0 && CAM.py < geo.yLo) drawFloor(c);
     drawLabels(c);
+    if (Y) Y.words(c);
+  }
+  // The layer belongs to one row of candles or one ribbon.
+  function layer() { return o.layer && geo.ok && G.form && G.R === 1 ? o.layer : null; }
+  // The bodies and the layer alone, in their order, on a canvas that asks what lies in front (ed3Ask in src/chart-draw3d.js).
+  function paintOn(c) {
+    var Y = layer();
+    if (!Y || !CAM) return;
+    Y.first(c);
+    if (geo.mode === "candles") drawCandles(c); else { ribColors(); drawRibbons(c, 1); }
+    Y.last(c); Y.words(c);
   }
   // The floor, when the ticks go below zero. From underneath it lies in front of everything: then its edges alone, last.
   function drawFloor(c) {
@@ -1316,9 +1336,10 @@ function e3Create(el, options) {
     c.lineWidth = w; c.strokeStyle = color; c.stroke();
   }
   function drawCandles(c) {
-    var B = geo.bars, order = e3Far(geo.colX, G.C, CAM.px), edge = G.C <= 110, top = (E3_NS - 1) * E3_NL;
+    var B = geo.bars, order = e3Far(geo.colX, G.C, CAM.px), edge = G.C <= 110, top = (E3_NS - 1) * E3_NL, Y = layer();
     for (var k = 0; k < order.length; k++) {
       var b = B.of[order[k]];
+      if (Y) Y.cell(c, order[k], 0);
       if (b < 0) continue;
       painting = order[k];
       var L6 = lut[B.side[b]], x = geo.colX[order[k]], line = L6[top + ((E3_NL * 0.55) | 0)], up = CAM.py > B.y1[b], down = CAM.py < B.y0[b];
@@ -1337,13 +1358,14 @@ function e3Create(el, options) {
       }
       if (up) wick(c, x, B.y1[b], B.hi[b], line);
       if (down) wick(c, x, B.lo[b], B.y0[b], line);
+      if (Y) { var cut = Y.cell(c, order[k], 1); if (up && cut < B.hi[b]) wick(c, x, Math.max(cut, B.y1[b]), B.hi[b], line); }
     }
   }
   // Ribbons, the farthest row first: the part above zero (side 1) or below it (0). Of each run the tops, the farthest
   // first, then the end the camera sees, then the long side towards it. A part has two such faces: along the figures and at
   // zero. From E3_ABOVE up the one that looks up is painted; under it each one that the camera sees, the one at zero over the other.
   function drawRibbons(c, side) {
-    var Q = geo.rib, rs = e3Far(geo.rowZ, G.R, CAM.pz), alpha = G.R > 1 ? 0.9 : 1, k, q, i, p;
+    var Q = geo.rib, rs = e3Far(geo.rowZ, G.R, CAM.pz), alpha = G.R > 1 ? 0.9 : 1, k, q, i, p, Y = side ? layer() : null, j;
     function h(y) { return side ? (y > 0 ? y : 0) : y < 0 ? y : 0; }
     for (k = 0; k < rs.length; k++) {
       painting = rs[k];
@@ -1357,8 +1379,10 @@ function e3Create(el, options) {
         for (i = 0; i < order.length; i++) {
           var a = P[order[i]], b = P[order[i] + 1];
           if ((a[1] < 0 || b[1] < 0) === !!side) continue; // the other side's piece (none crosses zero)
+          if (Y) Y.cell(c, j = Math.floor((a[0] + b[0] - 2 * geo.colX[0]) / 2 / geo.cw), 0);
           if (side || low) ribFace(c, a[0], side ? h(a[1]) : a[1], b[0], side ? h(b[1]) : b[1], za, zb, side ? 1 : -1, css);
           if (!side || low) ribFace(c, a[0], 0, b[0], 0, za, zb, side ? -1 : 1, css);
+          if (Y) Y.cell(c, j, 1);
         }
         var end = CAM.px > P[n - 1][0] ? P[n - 1] : CAM.px < P[0][0] ? P[0] : null;
         if (end && h(end[1])) {
@@ -1438,6 +1462,8 @@ function e3Create(el, options) {
       var l = G.levels[k], p = pj(xe, yOf(l.value), geo.mode === "candles" ? 0 : nearZ()), t = levelText(c, l);
       if (t) out.push({ text: t, w: textW(c, t), x: p[0] + 7, y: p[1], at: p[1], color: levelColor(l) });
     }
+    var more = layer() ? o.layer.names() : [];
+    for (k = 0; k < more.length; k++) { p = pj(xe, more[k].y, 0); out.push({ text: more[k].text, w: textW(c, more[k].text), x: p[0] + 7, y: p[1], at: p[1], color: more[k].color }); }
     out.sort(function (a, b) { return a.y - b.y; });
     for (k = 1; k < out.length; k++) out[k].y = Math.max(out[k].y, out[k - 1].y + h);
     var low = L.H - (L.foot || 0) - h / 2;
@@ -1537,6 +1563,7 @@ function e3Create(el, options) {
     if (!c) return;
     // While the chart turns nothing is on it: then it is left alone, not wiped with every frame.
     if (inked) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cvO.width, cvO.height); inked = false; }
+    if (layer() && CAM && layer().over(c, L.dpr)) inked = true;
     if (hover < 0 || !geo.ok || !CAM || hover >= G.R * G.C) { tip.hidden = true; return; }
     inked = true;
     c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
@@ -1701,6 +1728,7 @@ function e3Create(el, options) {
     if (cell === hover) return;
     hover = cell;
     want(E3_F.over);
+    if (o.layer) o.layer.hover(cell);
     if (hover !== lastEmit) {
       lastEmit = hover;
       if (hover < 0) emit("hover", null);
@@ -1742,7 +1770,7 @@ function e3Create(el, options) {
       var dt = Math.min(64, Math.max(0, t - a.last));
       a.last = t;
       cam.yaw += a.v * dt;
-      a.v *= Math.exp(-dt / 380);
+      a.v *= Math.exp(-dt / E3_HAND.rest);
       dirty |= E3_F.base;
       if (Math.abs(a.v) < 0.00004) anim = null;
       return;
@@ -1773,24 +1801,33 @@ function e3Create(el, options) {
   }
 
   // ---- pointer, touch, wheel and keyboard ----
-  // Mouse: drag to turn (sideways) and tilt (up and down); the readout follows the pointer; double-click resets.
+  // Mouse: drag to turn (sideways) and tilt (up and down), no faster than E3_HAND allows; the readout follows the pointer; double-click resets.
   // Touch: the page keeps vertical scrolling (touch-action: pan-y, and a drag that starts upright is left to the page);
   // a drag that starts sideways turns the chart, and tilts it too once it has started, and keeps turning for a moment
   // when let go (not under reduced motion); two fingers pinch to zoom; a tap shows a cell's readout and a second tap on
   // it (or a tap outside) hides it; a double tap resets the view.
   var drag = null, touches = {}, tp = null, pinch = null, lastTap = null, dblTouchAt = -1e9, touchAt = -1e9;
-  // The turn's speed as a finger is let go, in radians a millisecond, from where it was over the last 100 ms (0 when it
-  // had stopped), and the turn carrying on at that speed.
-  function samplesPush(S, x) { var t = now(); S.push([t, x]); while (S.length > 2 && t - S[0][0] > 100) S.shift(); }
-  function velocity(S) {
-    if (S.length < 2) return 0;
-    var a = S[0], b = S[S.length - 1], dt = b[0] - a[0];
-    if (now() - b[0] > 80 || dt <= 0) return 0;
-    return (b[1] - a[1]) / dt;
+  // The top speed of a turn by hand. Time that passes is saved up, E3_HAND.save at the most, and a movement spends it: as much as the
+  // turn and the tilt together need at top speed. What it cannot pay for is dropped, never kept for later, so the chart rests when the
+  // hand rests and turns back when the hand does. How many events tell of a movement makes no difference.
+  var saved = E3_HAND.save, savedAt = -1e9;
+  function pace(dyaw, dpitch) {
+    var t = now(), dp = e3Clamp(cam.pitch + dpitch, E3_PITCH[0], E3_PITCH[1]) - cam.pitch, a = dyaw / E3_HAND.vTurn, b = dp / E3_HAND.vTilt, need = Math.sqrt(a * a + b * b);
+    saved = Math.min(E3_HAND.save, saved + Math.max(0, t - savedAt));
+    savedAt = t;
+    var part = need > saved ? saved / need : 1;
+    saved -= need * part;
+    setCam(cam.yaw + dyaw * part, cam.pitch + dp * part, cam.zoom);
   }
-  function fling(vx) {
-    var v = e3Clamp(vx, -6, 6) * 0.0085;
-    if (reduced() || Math.abs(vx) < 0.25) return;
+  // Where a finger and the chart's turn were over the last 100 ms, and the turn carrying on when it is let go moving: at the
+  // speed the chart had, not the finger, and not at all when the finger had stopped, was slow or had just turned back.
+  function samplesPush(S, x) { var t = now(); S.push([t, x, cam.yaw]); while (S.length > 2 && t - S[0][0] > 100) S.shift(); }
+  function fling(S) {
+    if (S.length < 2 || reduced()) return;
+    var a = S[0], b = S[S.length - 1], dt = b[0] - a[0];
+    if (now() - b[0] > 80 || dt <= 0) return;
+    var vx = (b[1] - a[1]) / dt, v = e3Clamp((b[2] - a[2]) / dt, -E3_HAND.vTurn, E3_HAND.vTurn);
+    if (Math.abs(vx) < 0.25 || vx * v <= 0) return;
     anim = { k: "kin", v: v, last: now() };
     want(E3_F.base);
   }
@@ -1801,11 +1838,14 @@ function e3Create(el, options) {
   function capture(e) { try { if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId); } catch (x) { /* the pointer is gone */ } }
   var press = ecmPress(on, stage, capture); // a press on the mark, a link on the chart
   function cursor(k) {
-    stage.classList.remove("e3-grab", "e3-grabbing");
+    stage.classList.remove("e3-grab", "e3-grabbing", "e3-aim", "e3-move", "e3-point");
     if (k) stage.classList.add(k);
   }
-  function turn(g, dx, dy) {
-    setCam(g.yaw0 + dx * 0.0085, g.pitch0 + dy * 0.0065, cam.zoom);
+  // Turns by what the pointer moved since the last time (g.x, g.y).
+  function turn(g, pt) {
+    var dx = pt.x - g.x, dy = pt.y - g.y;
+    g.x = pt.x; g.y = pt.y;
+    pace(dx * E3_HAND.turn, dy * E3_HAND.tilt);
   }
   function onDown(e) {
     if (dead) return;
@@ -1813,8 +1853,9 @@ function e3Create(el, options) {
     var pt = local(e);
     if (e.pointerType === "touch") { touchDown(e, pt); return; }
     if (e.button !== 0) return;
+    if (o.layer && o.layer.down(e, pt, false)) { capture(e); setHover(-1, ""); return; }
     press(1, e);
-    drag = { id: e.pointerId, x0: pt.x, y0: pt.y, yaw0: cam.yaw, pitch0: cam.pitch, moved: false };
+    drag = { id: e.pointerId, x0: pt.x, y0: pt.y, x: pt.x, y: pt.y, moved: false };
     cursor("e3-grabbing");
   }
   function onMove(e) {
@@ -1822,26 +1863,31 @@ function e3Create(el, options) {
     var pt = local(e);
     if (e.pointerType === "touch") { touchMove(e, pt); return; }
     if (drag && drag.id === e.pointerId) {
-      var dx = pt.x - drag.x0, dy = pt.y - drag.y0;
-      if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; press(2, e); setHover(-1, ""); }
-      if (drag.moved) turn(drag, dx, dy);
+      if (!drag.moved && Math.abs(pt.x - drag.x0) + Math.abs(pt.y - drag.y0) > 3) { drag.moved = true; press(2, e); setHover(-1, ""); }
+      if (drag.moved) turn(drag, pt);
       return;
     }
-    if (!hinted && geo.ok) { hinted = true; showHint(W.dragHint); }
+    if (o.layer && o.layer.move(e, pt)) { setHover(-1, ""); return; }
+    var own = o.layer ? o.layer.cursor(pt) : "";
+    if (!hinted && geo.ok && !own) { hinted = true; showHint(W.dragHint); }
+    if (o.layer) cursor(own || "e3-grab");
     setHover(pick(pt.x, pt.y), "mouse");
   }
   function onUp(e) {
     if (dead) return;
     if (e.pointerType === "touch") { touchUp(e, false); return; }
-    if (!drag || drag.id !== e.pointerId) return;
-    drag = null;
-    press(0);
-    cursor("e3-grab");
     var pt = local(e);
+    if (o.layer && o.layer.up(e, pt, false)) return;
+    if (!drag || drag.id !== e.pointerId) return;
+    var still = !drag.moved;
+    drag = null;
+    if (!press(0) && still && o.layer) o.layer.tap(pt, false);
+    cursor("e3-grab");
     setHover(pick(pt.x, pt.y), "mouse");
   }
   function onCancel(e) {
     if (e.pointerType === "touch") { touchUp(e, true); return; }
+    if (o.layer) o.layer.up(e, local(e), true);
     drag = null;
     press(0);
     cursor("e3-grab");
@@ -1849,10 +1895,11 @@ function e3Create(el, options) {
   function onLeave(e) {
     if (e.pointerType !== "touch" && press(0)) drag = null;
     if (e.pointerType === "touch" || drag) return;
+    if (o.layer) o.layer.leave();
     if (hoverSrc === "mouse") setHover(-1, "");
   }
   // A double tap was already handled by the touch code (some phones send a double click as well).
-  function onDbl() { if (geo.ok && now() - dblTouchAt > 700) { reset(true); announce(W.sayReset); } }
+  function onDbl(e) { if (geo.ok && now() - dblTouchAt > 700 && !(o.layer && o.layer.dbl(local(e)))) { reset(true); announce(W.sayReset); } }
   function touchCount() { return Object.keys(touches).length; }
   function pinchDist() {
     var a = [];
@@ -1868,31 +1915,35 @@ function e3Create(el, options) {
     touches[e.pointerId] = pt;
     touchAt = now();
     var n = touchCount();
+    if (n > 1 && o.layer) o.layer.pinch();
     if (n === 2) { pinch = { d0: pinchDist(), z0: cam.zoom }; tp = null; lastTap = null; capture(e); setHover(-1, ""); return; }
     if (n > 2) return;
-    tp = { id: e.pointerId, x0: pt.x, y0: pt.y, t0: now(), mode: null, yaw0: cam.yaw, pitch0: cam.pitch, S: [] };
+    if (o.layer && o.layer.down(e, pt, true)) { tp = null; lastTap = null; capture(e); setHover(-1, ""); return; }
+    tp = { id: e.pointerId, x0: pt.x, y0: pt.y, x: pt.x, y: pt.y, t0: now(), mode: null, S: [] };
     samplesPush(tp.S, pt.x);
   }
   function touchMove(e, pt) {
     if (!(e.pointerId in touches)) return;
     touches[e.pointerId] = pt;
     if (pinch) { setCam(cam.yaw, cam.pitch, pinch.z0 * pinchDist() / pinch.d0); return; }
+    if (o.layer && o.layer.move(e, pt)) return;
     if (!tp || tp.id !== e.pointerId) return;
     var dx = pt.x - tp.x0, dy = pt.y - tp.y0;
     if (!tp.mode) {
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { tp.mode = "turn"; capture(e); setHover(-1, ""); }
       else if (Math.abs(dy) > 8) tp.mode = "scroll";
     }
-    if (tp.mode === "turn") { samplesPush(tp.S, pt.x); turn(tp, dx, dy); }
+    if (tp.mode === "turn") { turn(tp, pt); samplesPush(tp.S, pt.x); }
   }
   function touchUp(e, cancelled) {
     delete touches[e.pointerId];
+    if (o.layer && o.layer.up(e, local(e), cancelled)) { lastTap = null; return; }
     if (pinch) {
       if (touchCount() < 2) {
         pinch = null;
         tp = null;
         // The finger still down carries on turning from where it is now.
-        for (var k in touches) if (!cancelled) tp = { id: +k, x0: touches[k].x, y0: touches[k].y, t0: now(), mode: "turn", yaw0: cam.yaw, pitch0: cam.pitch, S: [] };
+        for (var k in touches) if (!cancelled) tp = { id: +k, x0: touches[k].x, y0: touches[k].y, x: touches[k].x, y: touches[k].y, t0: now(), mode: "turn", S: [] };
       }
       return;
     }
@@ -1900,18 +1951,20 @@ function e3Create(el, options) {
     var g = tp, pt = local(e), t = now();
     tp = null;
     if (cancelled) return;
-    if (g.mode === "turn") { fling(velocity(g.S)); return; }
+    if (g.mode === "turn") { fling(g.S); return; }
     if (g.mode) return;
     if (t - g.t0 < 500 && Math.abs(pt.x - g.x0) < 10 && Math.abs(pt.y - g.y0) < 10) {
       // A double tap resets the view, as a double click does.
       if (lastTap && t - lastTap.t <= 320 && Math.abs(pt.x - lastTap.x) <= 30 && Math.abs(pt.y - lastTap.y) <= 30) {
         lastTap = null;
         dblTouchAt = t;
+        if (o.layer && o.layer.dbl(pt)) return;
         setHover(-1, "");
         if (geo.ok) { reset(true); announce(W.sayReset); }
         return;
       }
       lastTap = { t: t, x: pt.x, y: pt.y };
+      if (o.layer && o.layer.tap(pt, true)) { setHover(-1, ""); return; }
       var cell = pick(pt.x, pt.y);
       setHover(cell === hover ? -1 : cell, "touch");
     }
@@ -1936,16 +1989,15 @@ function e3Create(el, options) {
     hintTimer = setTimeout(function () { hint.classList.remove("e3-show"); }, 1400);
   }
   function onKey(e) {
+    if (e.target === stage && geo.ok && o.layer && o.layer.key(e)) { e.preventDefault(); return; }
     if (e.target !== stage || e.altKey || e.ctrlKey || e.metaKey || !geo.ok) return;
     var k = e.key, R = G.R, C = G.C, r = hover < 0 ? -1 : (hover / C) | 0, j = hover < 0 ? -1 : hover % C;
     var arrow = k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown";
     if (arrow && e.shiftKey) {
       touched();
-      var st = Math.PI / 12, sp = Math.PI / 36;
-      if (k === "ArrowLeft") setCam(cam.yaw - st, cam.pitch, cam.zoom);
-      else if (k === "ArrowRight") setCam(cam.yaw + st, cam.pitch, cam.zoom);
-      else if (k === "ArrowUp") setCam(cam.yaw, cam.pitch + sp, cam.zoom);
-      else setCam(cam.yaw, cam.pitch - sp, cam.zoom);
+      // A press is a step of 15 degrees, or 5 in the tilt; a key held down keeps to the hand's top speed.
+      var st = k === "ArrowLeft" ? -Math.PI / 12 : k === "ArrowRight" ? Math.PI / 12 : 0, sp = k === "ArrowUp" ? Math.PI / 36 : k === "ArrowDown" ? -Math.PI / 36 : 0;
+      if (e.repeat) pace(st, sp); else setCam(cam.yaw + st, cam.pitch + sp, cam.zoom);
       sayView();
     } else if (arrow || k === "Home" || k === "End" || k === "PageUp" || k === "PageDown") {
       if (r < 0) { r = 0; j = 0; }
@@ -1973,7 +2025,7 @@ function e3Create(el, options) {
   on(stage, "pointerleave", onLeave);
   on(stage, "dblclick", onDbl);
   // A turn or a pinch holds the page still (an upright drag never becomes a turn, so the page always scrolls past).
-  on(stage, "touchmove", function (e) { if (pinch || (tp && tp.mode === "turn")) { if (e.cancelable !== false) e.preventDefault(); } }, { passive: false });
+  on(stage, "touchmove", function (e) { if (pinch || (tp && tp.mode === "turn") || (o.layer && o.layer.busy())) { if (e.cancelable !== false) e.preventDefault(); } }, { passive: false });
   on(stage, "contextmenu", function (e) { if (now() - touchAt < 1500) e.preventDefault(); });
   on(stage, "wheel", onWheel, { passive: false });
   on(stage, "keydown", onKey);
@@ -2235,7 +2287,9 @@ function e3Create(el, options) {
     }
   }
   function toCanvas() {
+    if (o.layer) { o.layer.pic(true); dirty |= E3_F.base; }
     flush();
+    if (o.layer) { o.layer.pic(false); want(E3_F.base); }
     var d = L.dpr, head = 34, footH = 34, lines = [], name = [], rw = 0, lo = legLo.textContent, mid = legMid.textContent, hi = legHi.textContent;
     var row = L.W < 480 ? 24 : 0; // on a phone the mark has a row of its own: over the drawing it met the numbers of the axes
     var under = typeof o.picture === "function" ? String(o.picture() || "") : o.picture ? String(o.picture) : o.source && o.source.text ? String(o.source.text) : "";
@@ -2431,7 +2485,9 @@ function e3Create(el, options) {
     setView: function (v) { v = v || {}; stopAnim(); setCam(v.yaw, v.pitch, v.zoom); return api; },
     toPNG: toPNG, canvas: toCanvas,
     // For the Share window (echShare3 in src/chart-share.js).
-    _parts: { root: root, stage: stage, uid: uid, mk: mk, attr: attr, announce: announce, title: title, file: fileName, W: function () { return W; } },
+    _parts: { root: root, stage: stage, uid: uid, mk: mk, attr: attr, announce: announce, title: title, file: fileName, W: function () { return W; },
+      // For the layer (options.layer): a canvas to measure with, the drawing painted again, its overlay, and the bodies and the layer on a canvas of its own.
+      pen: bctx, again: function () { want(E3_F.base); }, over: function () { want(E3_F.over); }, paint: paintOn },
     resize: function () { want(E3_F.layout | E3_F.base); return api; },
     flush: function () { flush(); return api; },
     // For tests and pages that place things over the chart.

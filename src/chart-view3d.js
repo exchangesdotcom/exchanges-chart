@@ -16,6 +16,7 @@
 // the journal's trades), and what an add-on answers to the hook scene() ({ marks: [{ t, price, dir, text }], links: [{ t, price,
 // t2, price2, up }], levels: [{ price, text, tag, color, solid }] }, tag the price
 // as it is written: the orders, positions and fills of src/chart-trade.js).
+// So has it the reader's drawings, and the tools to make and change them (src/chart-draw3d.js; docs/areas/charts/drawings-3d.md).
 // The sums (evCandles, evRibbons, evVolume) are plain functions that the tests call without a page.
 //
 // The 3D chart's own words come from options.labels3d (a table or a function that gives one), else from the chart's own
@@ -26,6 +27,7 @@
 // The chart opens in 2D every time; nothing of the 3D view is kept.
 
 import { e3Create } from "./chart-3d.js";
+import { ed3Make } from "./chart-draw3d.js";
 
 var EV_WORDS = [
   ["v3Region", "3D view of {name}", "accessible name of the 3D view of a price chart; {name}: the market, as Bitcoin"],
@@ -58,7 +60,7 @@ function evGroups(i0, i1, max) {
 }
 // Bars S ({ t, o, h, l, c }) i0 to i1 as candles, joined where there are more than max.
 function evCandles(S, i0, i1, max) {
-  var G = evGroups(i0, i1, max), out = { t: [], o: [], h: [], l: [], c: [], size: G.size }, k, i;
+  var G = evGroups(i0, i1, max), out = { t: [], o: [], h: [], l: [], c: [], size: G.size, groups: [] }, k, i; // groups: the bars of each candle
   for (k = 0; k < G.length; k++) {
     var o = NaN, h = -Infinity, l = Infinity, c = NaN;
     for (i = G[k][0]; i <= G[k][1]; i++) {
@@ -70,7 +72,7 @@ function evCandles(S, i0, i1, max) {
       c = S.c[i];
     }
     if (!evOk(c)) continue;
-    out.t.push(S.t[G[k][1]]); out.o.push(o); out.h.push(h); out.l.push(l); out.c.push(c);
+    out.t.push(S.t[G[k][1]]); out.o.push(o); out.h.push(h); out.l.push(l); out.c.push(c); out.groups.push(G[k]);
   }
   return out;
 }
@@ -135,6 +137,11 @@ var evAddon = {
   setup: function (h) { evH = h; for (var k = 0; k < EV_WORDS.length; k++) h.words.push(EV_WORDS[k]); },
   make: function (ctx, handle) {
     var panel = null, invite = null, V = null, which = "price", sig = "", timer = 0, offs = [], ro = null, fmts = {}, cur = null, note = "";
+    // The drawings, in the picture of the price. A tool chosen over another picture leads there.
+    var drawn = ed3Make(ctx, {
+      V: function () { return V; }, price: function () { return which === "price"; }, toPrice: function () { which = "price"; sig = ""; draw(); tell(); },
+      bars: function () { return which === "price" ? cur : null; }
+    });
 
     function W() { return ctx.W(); }
     function src() { var S = ctx.src(); return S && S.n ? S : null; }
@@ -212,6 +219,7 @@ var evAddon = {
     function drawPrice(S, at) {
       var w = ctx.stage.clientWidth || 640, max = evH.clamp(Math.floor(w / 6), 40, 190), K = evCandles(S, at[0], at[1], max), W1 = W(), P = placed(S, K, at);
       cur = K;
+      drawn.fresh();
       K.on = P;
       note = !S.hasOHLC ? W1.v3Closes : K.size > 1 ? evFill(W1.v3Joined, { n: evH.fmtNum(K.size, 0, ctx.o().locale) }) : "";
       set({
@@ -333,16 +341,17 @@ var evAddon = {
       ctx.root.classList.add("ec-3d");
       V = e3Create(host, {
         credit: o.credit || null,
-        height: "fill", theme: "site", locale: o.locale || "en", labels: L || own3d(W1), fit: "view", dist: 10, narrow: 720, wheel: o.wheel === "ctrl" || o.wheel === "off" ? o.wheel : "zoom",
+        height: "fill", theme: "site", layer: drawn.layer, locale: o.locale || "en", labels: L || own3d(W1), fit: "view", dist: 10, narrow: 720, wheel: o.wheel === "ctrl" || o.wheel === "off" ? o.wheel : "zoom",
         picture: function () { var c = ctx.credits(); return [c[0]].concat(c[1] || []).filter(Boolean).join(" \u00b7 "); }
       });
       offs.push(V.on("view", function (id) { which = id; sig = ""; draw(); tell(); ctx.announce(id === "price" ? W().v3PriceTip : id === "volume" ? W().v3VolTip : W().v3CmpTip); }));
       offs.push(V.on("options", function (x) { if (x.mode) volMode = x.mode; }));
       offs.push(handle.on("range", soon));
-      ctx.on(panel, "keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); close(true); } });
+      ctx.on(panel, "keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); if (!drawn.step()) close(true); } });
       if (ctx.win.ResizeObserver) { ro = new ctx.win.ResizeObserver(soon); ro.observe(ctx.stage); }
       sig = ""; shown = "";
       draw();
+      drawn.on(V._parts.stage);
       ctx.refreshToolbar();
       tell();
     }
@@ -352,6 +361,7 @@ var evAddon = {
       if (ro) { ro.disconnect(); ro = null; }
       for (var k = 0; k < offs.length; k++) offs[k]();
       offs = [];
+      drawn.off();
       V.destroy();
       if (panel.parentNode) panel.parentNode.removeChild(panel);
       panel = invite = V = null;
@@ -366,11 +376,13 @@ var evAddon = {
       view: function () { return which; }, chart: function () { return V; }, _data: function () { return cur; }
     };
     // The toolbar's buttons that work on the flat chart alone rest while it is out of sight.
-    var REST = ["type", "ind", "draw", "alert", "replay", "log", "pct", "auto", "undo", "redo", "cmdk", "save", "reset"];
+    var REST = ["type", "ind", "replay", "log", "pct", "auto", "save", "reset"];
+    // What has the focus or lies open over the chart closes itself: a menu, a dialog, the buttons over a drawing, a note being typed.
+    function owns(t) { return !!ctx.openMenu() || !!(t && t.closest && ctx.root.contains(t) && t.closest(".ec-ovl,.ecv-dlg,.ec-dbar,.ec-note-in,.ec-mv")); }
     return {
       data: function () { soon(); },
       // R8-faults: Escape with the focus outside the picture (the button that opened it, or nowhere) too.
-      escape: function (t) { if (!panel || panel.contains(t)) return false; close(true); return true; },
+      escape: function (t) { if (!panel || panel.contains(t) || owns(t)) return false; if (!drawn.step()) close(true); return true; },
       rescene: function () { soon(); }, // other markers, lines, orders, positions or fills
       colors: function () { if (panel) ctx.later(function () { if (V) { sig = ""; V.setOptions({ theme: "site" }); soon(); } }, 0); },
       options: function (part) { if (panel && ("labels" in part || "locale" in part || "name" in part)) { sig = ""; soon(); } },
@@ -379,6 +391,7 @@ var evAddon = {
         var TB = ctx.TB(), k, ax = TB.ax || [];
         for (k = 0; k < REST.length; k++) if (TB[REST[k]]) TB[REST[k]].disabled = true;
         for (k = 0; k < ax.length; k++) ax[k].disabled = true;
+        drawn.check();
         soon();
       },
       close: function () { close(false); }

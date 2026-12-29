@@ -81,6 +81,11 @@
 .e3-stage.e3-grab{cursor:grab}
 .e3-stage.e3-grabbing{cursor:grabbing}
 .e3-stage.e3-none{cursor:default}
+/* A price chart's drawings (src/chart-draw3d.js): a tool's point is placed here, a drawing can be moved, or taken up with a click. */
+.e3-stage.e3-aim{cursor:crosshair}
+.e3-stage.e3-move{cursor:move}
+.e3-stage.e3-point{cursor:pointer}
+.e3-stage.e3-drawing{touch-action:none}
 .e3-cv{position:absolute;left:0;top:0;display:block}
 .e3-cv-o{pointer-events:none}
 
@@ -201,6 +206,9 @@
 .ec-v3-host{flex:1 1 auto;min-height:0}
 /* The messages of trading (public/charttrade.css) stand in the flat chart's place, which is out of sight in 3D. */
 .ec-3d .ecr-toasts{visibility:visible}
+/* So do the buttons over a selected drawing, the box to type a note, the bar of a drawing moved with the keyboard and the hints. */
+.ec-3d .ec-dbar,.ec-3d .ec-note-in,.ec-3d .ec-mv,.ec-3d .ec-hint.ec-show{visibility:visible}
+.ec-3d .ec-hint{z-index:8}
 /* In the developers' library (src/chart-lib.css), where the flat chart's mark shows whatever its place does: the 3D
    view's own mark stands in for it, as firmly. */
 .ecl.ec-3d .ec-credit{display:none!important}

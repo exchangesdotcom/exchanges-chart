@@ -1208,7 +1208,8 @@ function ectMake(ctx) {
     none.textContent = w.cmdNone;
     none.hidden = true;
     ctx.attr(status, "role", "status");
-    var all = commands();
+    var all = commands(), only = ctx.only && ctx.only();
+    if (only) all = all.filter(function (c) { return only.test(c.id); }); // the 3D view: what works there
     P.all = all; P.shown = []; P.at = 0;
     function render() {
       var found = ectSearch(all, String(inp.value || "").slice(0, 300)); // (a text put in by a script is no longer than one typed)

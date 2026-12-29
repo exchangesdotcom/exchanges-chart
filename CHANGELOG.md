@@ -4,6 +4,27 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.16.0 (December 2026)
+
+**The drawing tools work in 3D.**
+
+- **What the reader has drawn stands in the 3D chart** and turns with it, in the picture of the price: all 50 tools. Lines are sheets through the row of candles, so one sees which
+  candles touch them or break through; ranges and positions are glass blocks; notes and labels stay upright to the reader. Drawings are in the saved 3D picture too.
+- **The tools work there**, with a mouse, a finger and the keyboard: place, select, move, restyle, lock, copy, undo and remove. In 3D a click selects a drawing and a drag moves the selected one; every
+  other drag turns the chart. It is one list of drawings with the flat chart: `getDrawings()`, `setDrawings()`, the event `drawings` and saved layouts are as they were. `drawTools: false` leaves the tools out in 3D as well.
+- **A price for an alert can be chosen in 3D**, and the list of actions (Ctrl+K) works there.
+- **Escape** lets go of one thing at a time: the drawing begun, the tool, the selected drawing, and only then the 3D view.
+- It needs the drawing tools and `exchanges-chart.3d.min.js`, which is larger for it by about 13 KB as sent. A page without the 3D file loads what it did, but for half a KB. Flat charts and `surface()` draw as in 1.15.1.
+
+## 1.15.1 (December 2026)
+
+**3D charts turn at a calmer pace**, in `surface()` and in a price chart's 3D view.
+
+- **A turn by hand has a top speed.** A drag, a finger let go and an arrow key held down with Shift turn the chart no faster than about 150 degrees a
+  second, and tilt it no faster than about 110. What is faster is dropped, not stored up: the chart rests when the hand rests, and turns back when the hand does.
+- **A dot of movement turns the chart by a third of a degree**; it was half a degree. A finger let go carries on for about a second at the most.
+- Nothing else changes: `setView()`, the first view, Reset view, `autoRotate`, the zoom, one press of a key and every picture are as in 1.15.0.
+
 ## 1.15.0 (December 2026)
 
 **3D charts can be looked at from underneath.**

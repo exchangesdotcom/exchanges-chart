@@ -15,7 +15,7 @@ The toolbar of every chart has a Share button: readers save or copy a picture, o
 
 | | |
 |---|---|
-| [`src/`](src) | The library's source: every file that version 1.15.0 is made from |
+| [`src/`](src) | The library's source: every file that version 1.16.0 is made from |
 | [`build/`](build) | The script that makes the library's files from that source |
 | [`starters/`](starters) | A small project each for React, Vue, Svelte, Next.js and Angular |
 | [`examples/`](examples) | 36 complete pages, each a single file that you can open in a browser |
@@ -24,7 +24,7 @@ The toolbar of every chart has a Share button: readers save or copy a picture, o
 | [`CHANGELOG.md`](CHANGELOG.md) | What each version brought |
 | [`LICENSE.txt`](LICENSE.txt), [`NOTICE.txt`](NOTICE.txt) | The Apache License 2.0, and the notice of whose work the library is |
 
-The files a page loads come from [npm](https://www.npmjs.com/package/exchanges-chart) or from `https://chart.info/lib/1.15.0/`. They are made
+The files a page loads come from [npm](https://www.npmjs.com/package/exchanges-chart) or from `https://chart.info/lib/1.16.0/`. They are made
 from the files in [`src/`](src); [`src/README.md`](src/README.md) says which file is what and how they are joined.
 
 ## Build it yourself
@@ -36,7 +36,7 @@ npm install
 node build/build.mjs --check
 ```
 
-That makes every file of version 1.15.0 in `dist/` from the source, and compares each with the released one: they come out the same, byte
+That makes every file of version 1.16.0 in `dist/` from the source, and compares each with the released one: they come out the same, byte
 for byte. It needs Node.js 18 or newer; `npm install` fetches esbuild, the one tool of the build. Change a file in `src/`, run
 `node build/build.mjs`, and `dist/` holds your own version. If you hand it on, give it a name of its own ([Licence](#licence)).
 

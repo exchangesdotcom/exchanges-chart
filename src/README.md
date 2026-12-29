@@ -1,6 +1,6 @@
-# The source of ExchangesChart 1.15.0
+# The source of ExchangesChart 1.16.0
 
-Every file that the released files of version 1.15.0 are made from, each as the build read it. They are plain ES5 scripts with `import` and
+Every file that the released files of version 1.16.0 are made from, each as the build read it. They are plain ES5 scripts with `import` and
 `export` lines, four stylesheets, the TypeScript types and three small wrappers. The library has no dependencies. Licence: the Apache License 2.0
 ([`LICENSE.txt`](../LICENSE.txt), [`NOTICE.txt`](../NOTICE.txt)).
 
@@ -32,6 +32,7 @@ makes them: after a change of yours they differ from the released ones, as they 
 |---|---|
 | [`chart-3d.js`](chart-3d.js) | the file `exchanges-chart.3d`, which no build holds |
 | [`chart-access.js`](chart-access.js) | the whole library and the core |
+| [`chart-draw3d.js`](chart-draw3d.js) | the file `exchanges-chart.3d`, which no build holds |
 | [`chart-drawings2.js`](chart-drawings2.js) | the whole library; the file `exchanges-chart.drawings` |
 | [`chart-engine.js`](chart-engine.js) | the whole library and the core |
 | [`chart-events.js`](chart-events.js) | the file `exchanges-chart.events`, which no build holds |
