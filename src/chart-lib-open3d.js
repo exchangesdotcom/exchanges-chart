@@ -58,7 +58,7 @@ var eldAddon = {
     function V() { return handle.view3d !== mine && handle.view3d; }
     // The view on this chart, with its words, once the file has run.
     function take() { if (!V() && eldHas()) { handle.use(ecAddon.of("lib3d")).use(eldHas()); ctx.refreshToolbar(); } return V(); }
-    function mark(on) { var b = ctx.bar.querySelector && ctx.bar.querySelector(".ec-v3-btn"); if (b) ctx.attr(b, "aria-busy", on ? "true" : null); }
+    function mark(on) { var b = ctx.stage.querySelector && ctx.stage.querySelector(".ec-v3-btn"); if (b) ctx.attr(b, "aria-busy", on ? "true" : null); }
     // Opens what is wanted as soon as the file is there; press: a person waits for it, and is told.
     function fetch(press) {
       if (press && !pressed) { pressed = true; ctx.announce(ctx.W().v3Loading); mark(true); }

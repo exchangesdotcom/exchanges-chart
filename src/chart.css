@@ -317,6 +317,31 @@
 .ec-credit[href]:hover::before{opacity:1;box-shadow:0 0 0 1px var(--ec-line)}
 .ec-credit:focus-visible{outline:2px solid var(--ec-accent)}
 
+/* lib-addon toggle: the 2D / 3D toggle (src/chart-view3d-door.js), which the core library has with its 3D file: in the row of the dates, under the price scale, over the flat chart and over its 3D view alike.
+   100 px wide (EVD_WIDE there) and as high as that row; for a finger the part that takes the press reaches 44 px up.
+   Its colour is the chart's accent, or --ec-toggle where a page gives one. */
+.ec-v3-btn{
+  position:absolute;right:0;bottom:0;z-index:8;visibility:visible;display:flex;align-items:center;justify-content:center;gap:calc(6px*var(--ec-text,1));
+  width:calc(100px*var(--ec-text,1));height:calc(27px*var(--ec-text,1));min-width:0;margin:0;padding:0;border:0;border-radius:6px;
+  font:500 calc(13px*var(--ec-text,1))/1 var(--ec-font);letter-spacing:0;color:var(--ec-muted);background:none;cursor:pointer;touch-action:pan-y;
+}
+.ec-v3-btn::before{content:"";position:absolute;inset:auto 0 0;z-index:-1;height:calc(27px*var(--ec-text,1));border-radius:6px;background:var(--ec-bg);opacity:.8}
+.ec-v3-btn:hover::before{opacity:1}
+.ec-v3-btn span{width:1.5em;text-align:end}
+.ec-v3-btn i+span{text-align:start}
+.ec-v3-btn[aria-checked=false] span:first-child,.ec-v3-btn[aria-checked=true] i+span{font-weight:700;color:var(--ec-toggle,var(--ec-accent))}
+.ec-v3-btn i{flex:none;width:calc(34px*var(--ec-text,1));height:calc(18px*var(--ec-text,1));padding:calc(3px*var(--ec-text,1));border-radius:99px;background:var(--ec-muted);transition:background-color .18s;forced-color-adjust:none}
+.ec-v3-btn i::before{content:"";display:block;width:calc(12px*var(--ec-text,1));height:calc(12px*var(--ec-text,1));border-radius:50%;background:var(--ec-bg);transition:transform .18s}
+.ec-v3-btn[aria-checked=true] i{background:var(--ec-toggle,var(--ec-accent))}
+.ec-v3-btn[aria-checked=true] i::before{transform:translateX(calc(16px*var(--ec-text,1)))}
+.ec-v3-btn:focus-visible{outline:2px solid var(--ec-toggle,var(--ec-accent));outline-offset:-2px}
+.ec-v3-btn:disabled{opacity:.45;cursor:default}
+.ec-v3-btn[aria-busy=true]{opacity:.55;cursor:progress;transition:opacity .15s .2s}
+@media (pointer:coarse){.ec-v3-btn{height:max(44px,calc(27px*var(--ec-text,1)));padding-top:max(0px,calc(44px - 27px*var(--ec-text,1)))}}
+@media (prefers-reduced-motion:reduce){.ec-v3-btn i,.ec-v3-btn i::before{transition:none}}
+@media print{.ec-v3-btn{display:none}}
+/* lib-addon end */
+
 /* The lines between panes: drag (or focus and use the arrow keys) to give a pane more room. */
 .ec-seps{position:absolute;left:0;top:0;width:0;height:0}
 .ec-sep{position:absolute;left:0;height:8px;cursor:row-resize;touch-action:none;outline:none}
@@ -710,7 +735,7 @@ a.ec-brand[href]:hover{opacity:1;text-decoration:underline}
 @media (forced-colors:active){
   .ec,.ec-light,.ec-dark,.ec-look-light,.ec-look-dark{
     --ec-bg:Canvas!important;--ec-ink:CanvasText!important;--ec-muted:CanvasText!important;--ec-line:GrayText!important;
-    --ec-rise:CanvasText!important;--ec-fall:CanvasText!important;--ec-accent:Highlight!important;--ec-edge:CanvasText;
+    --ec-rise:CanvasText!important;--ec-fall:CanvasText!important;--ec-accent:Highlight!important;--ec-toggle:Highlight!important;--ec-edge:CanvasText;
   }
   .ec-stage:focus-visible{outline:3px solid Highlight;outline-offset:1px}
   .ec-btn[aria-pressed=true],.ec-btn[aria-expanded=true],.ec-lk-pre[aria-pressed=true],.ec-mi:focus-visible,.ec-ty-gear:focus-visible{outline:2px solid Highlight;outline-offset:-2px}

@@ -4,6 +4,15 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.18.0 (December 2026)
+
+**The 2D / 3D button is a small sliding toggle at the foot of the chart.**
+
+- **It stands at the bottom right**, in the row of the dates under the price scale, at the same spot in 2D and in 3D, and is no longer in the toolbar. The chart is as high as before; dates and price tags keep clear of the toggle.
+- **Its colour is the theme's accent**; `--ec-toggle` in your CSS gives it one of its own.
+- `view3d: false` and `toolbar: false` leave it out. It is not in saved or shared pictures, nor in print.
+- For a screen reader it is one switch that is on in 3D. Tab reaches it, Space and Enter turn the chart, and the focus stays on it.
+
 ## 1.17.1 (December 2026)
 
 **Two faults on small charts, mended.**

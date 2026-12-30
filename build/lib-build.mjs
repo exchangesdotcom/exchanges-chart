@@ -60,7 +60,7 @@ export const LIB_ADDONS = [
   // core needs formulas first), it puts "Strategy test" on every chart made from then on. Its .mjs joins the full build.
   { file: "chart-lab.js", name: "strategy", kind: "extra", of: "exchanges-chart.mjs", join: "EC.hooks.mod[\"chart-engine.js\"].ecAddon(ecbAddon);" },
   // A chart in 3D: the button, the 3D view and the 3D chart it is drawn with (src/chart-lib-3d.js).
-  { file: "chart-lib-3d.js", name: "3d", kind: "extra", of: "exchanges-chart.mjs", with: ["chart-3d.js", "chart-draw3d.js", "chart-ind3d.js", "chart-view3d.js", "chart-view3d-door.js", "chart-fits3d.js", "chart-open3d.js", "chart-lib-open3d.js"], css: "chart3d.css" },
+  { file: "chart-lib-3d.js", name: "3d", kind: "extra", of: "exchanges-chart.mjs", with: ["chart-3d.js", "chart-draw3d.js", "chart-ind3d.js", "chart-view3d.js", "chart-view3d-door.js", "chart-fits3d.js", "chart-open3d.js", "chart-lib-open3d.js"], css: "chart3d.css", part: "toggle" },
   // R6-events: earnings, dividends and splits on the time axis, for a feed with getEvents() or the option events; in no build either.
   { file: "chart-events.js", name: "events", kind: "extra", of: "exchanges-chart.mjs", join: "EC.hooks.mod[\"chart-engine.js\"].ecAddon(evtAddon);" },
 ];

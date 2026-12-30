@@ -6,7 +6,7 @@
 //   ref.current.chart is the library's chart (addSeries, setState ...).
 //
 // Props: data, datafeed, symbol, resolution, theme, colors, view3d (left out: the chart opens in 3D; "flat": it opens flat
-// and has the 3D button; false: flat without the button), options (every other option of create()), height (pixels, or "fill" for the
+// and has the 2D / 3D toggle; false: flat without it), options (every other option of create()), height (pixels, or "fill" for the
 // height your own CSS gives the element), className, on ({ event: fn }), onReady(chart).
 // A change of a prop reaches the chart through its own setter; nothing is made again. Rendering on a server draws an
 // empty element (the chart is made in an effect, in the browser); no style attribute is written, so a strict Content

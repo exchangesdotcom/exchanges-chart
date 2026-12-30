@@ -1,4 +1,4 @@
-// The 3D view of a price chart (22 December 2026): what the 3D button above a chart opens. An add-on of the price chart
+// The 3D view of a price chart (22 December 2026): what the 2D / 3D toggle of a chart opens. An add-on of the price chart
 // (src/chart-engine.js, section 18; ecAddon or handle.use()) drawn with the site's 3D chart (src/chart-3d.js), and like it
 // plain ES5 with no outside code. scripts/build.mjs wraps this file as public/chartview3d.js (window.EXV3) on top of
 // window.EXC3; public/chartdoors.js fetches both, with public/chart3d.css, for the first chart shown in 3D
@@ -421,7 +421,7 @@ var evAddon = {
       ctx.want(true); // the time left in the last bar stood still meanwhile
       ctx.refreshToolbar();
       tell();
-      if (focus) { var b = ctx.bar.querySelector ? ctx.bar.querySelector(".ec-v3-btn") : null; if (b && b.focus) b.focus(); }
+      if (focus) { var b = ctx.stage.querySelector ? ctx.stage.querySelector(".ec-v3-btn") : null; if (b && b.focus) b.focus(); }
     }
     handle.view3d = {
       open: open, close: function () { close(false); }, toggle: function () { if (panel) close(false); else open(); }, isOpen: function () { return !!panel; },

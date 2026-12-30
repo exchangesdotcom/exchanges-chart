@@ -227,7 +227,9 @@
 .ec-v3 .e3-bar{padding-bottom:4px}
 .ec-v3 .e3-title{flex-basis:140px}
 .ec-v3 .e3-stage{min-height:160px}
-.ec-v3 .e3-table{position:absolute;z-index:7;left:0;right:0;bottom:0;max-height:70%;margin:0;background:var(--e3-bg)}
+/* The 2D / 3D toggle (public/chart.css) stands at the right end of the foot. */
+.ec-v3 .e3-foot{padding-right:calc(104px*var(--ec-text,1))}
+.ec-v3 .e3-table{position:absolute;z-index:7;left:0;right:0;bottom:calc(30px*var(--ec-text,1));max-height:70%;margin:0;background:var(--e3-bg)}
 .ec-v3-invite{
   position:absolute;z-index:6;left:50%;top:44px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;
   width:max-content;max-width:calc(100% - 16px);padding:8px 12px;font:500 13px/1.35 var(--ec-font);color:var(--ec-ink);background:var(--ec-bg);

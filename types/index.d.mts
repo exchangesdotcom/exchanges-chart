@@ -1,4 +1,4 @@
-// Types of exchanges-chart 1.17.1. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.18.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
@@ -550,7 +550,7 @@ declare namespace ExchangesChart {
     /** Where the reader's look and formulas are kept (window.localStorage); without it nothing is kept. */
     storage?: { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void };
     /**
-     * How the chart opens. Left out: in 3D, with the 2D / 3D button. "flat": flat, with the button. false: flat, without it.
+     * How the chart opens. Left out: in 3D, with the 2D / 3D toggle at its foot. "flat": flat, with the toggle. false: flat, without it.
      * The whole library fetches its 3D file (exchanges-chart.3d) by itself, from the folder it came from, once the chart has its prices and is
      * near the screen; with the core build a page loads that file before it makes the chart. Where it cannot be had the chart stays flat.
      * A chart opens flat all the same when 3D would leave out what it shows: another type than candles, hollow or bars, a log or percent scale,

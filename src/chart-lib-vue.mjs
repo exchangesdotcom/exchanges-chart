@@ -5,7 +5,7 @@
 //   <Chart symbol="ACME" :datafeed="feed" theme="dark" :height="420" @click="onClick" @ready="(chart) => ..." />
 //
 // Props: data, datafeed, symbol, resolution, theme, colors, view3d (left out: the chart opens in 3D; "flat": it opens flat and
-// has the 3D button; false: flat without the button), options (every other option of create()), height (pixels, or "fill"). Events: ready (the library's chart) and the chart's own: load, error, bar, crosshair, range, click,
+// has the 2D / 3D toggle; false: flat without it), options (every other option of create()), height (pixels, or "fill"). Events: ready (the library's chart) and the chart's own: load, error, bar, crosshair, range, click,
 // scale, symbol, resolution, drawing, options, view3d. The component exposes chart(). Rendering on a server draws an empty
 // element; no style attribute is written.
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from "vue";

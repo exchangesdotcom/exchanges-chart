@@ -5,7 +5,7 @@
 //   document.querySelector("exchanges-chart").datafeed = ExchangesChart.feeds.udf("https://data.example.com");
 //
 // Attributes: symbol, resolution, theme (light, dark, auto), type, period, scale, view3d (left out: the chart opens in 3D;
-// "flat": it opens flat and has the 3D button; "false": flat without the button), height (pixels; without it the element's own
+// "flat": it opens flat and has the 2D / 3D toggle; "false": flat without it), height (pixels; without it the element's own
 // CSS height, or 420). Properties: data, datafeed, options (any option of create()), and chart (the
 // library's chart, once the element is in the page). Every event of the chart is sent from the element as a
 // CustomEvent of the same name with the chart's data as its detail ("crosshair", "click", "load" ...), and "ready"

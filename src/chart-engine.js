@@ -2423,6 +2423,7 @@ function ecCreate(el, options) {
     need = Math.ceil(need + 16);
     if (need > L.axisW || need < L.axisW - 20) L.axisW = Math.max(48, need);
     L.plotW = Math.max(40, L.W - L.axisW);
+    L.dateW = Math.min(L.plotW, L.W - (L.end || 0) * L.tx); // how far the dates go: L.end px at the right are the 2D / 3D toggle's
     L.sp = L.plotW / (view.to - view.from);
     timeMarks();
   }
@@ -2648,7 +2649,7 @@ function ecCreate(el, options) {
     var tz = Z.utc ? "UTC" : Z.tz, sample = Date.UTC(2026, 8, 28, 23, 59);
     var est = Math.max(textW(ecFmtDate(sample, "mo", o.locale, "UTC"), 11, 600), textW(ecFmtDate(sample, "y", o.locale, "UTC"), 11, 600),
       textW(ecFmtDate(sample, "d", o.locale, "UTC"), 11), intraday() ? textW(ecFmtDate(sample, "hm", o.locale, "UTC"), 11) : 0) + (L.narrow ? 12 : 18); // R6-faults: closer on a phone, where a year in Arabic had one month's name
-    marksX = ecTimeMarks(P, i0, i1, xOf, L.plotW, Math.max(1, span), intraday(), est, function (i, unit) {
+    marksX = ecTimeMarks(P, i0, i1, xOf, L.dateW, Math.max(1, span), intraday(), est, function (i, unit) {
       return ecFmtDate(D.t[i], unit === 5 ? "y" : unit === 4 ? "mo" : unit === 3 ? "d" : "hm", o.locale, tz);
     }, function (s, strong) { return textW(s, 11, strong ? 600 : 0); });
   }
@@ -3264,7 +3265,7 @@ function ecCreate(el, options) {
   }
   // A coloured label on the price axis at row y (CSS pixels).
   function tag(c, text, y, bg, fg) {
-    var d = L.dpr, x0 = R(L.plotW) + lw1(), h = 18 * L.tx * d, top = Math.round(y * d - h / 2), wd = cvB.width - x0;
+    var d = L.dpr, x0 = R(L.plotW) + lw1(), h = 18 * L.tx * d, top = Math.round((L.end ? Math.min(y, L.timeTop - 9 * L.tx) : y) * d - h / 2), wd = cvB.width - x0; // (L.end: above the 2D / 3D toggle)
     // A tag over the base layer's axis (the crosshair's, a drawn line's) hides whole the scale labels it would cut.
     if (c !== bctx) {
       for (var k = 0; k < panes.length; k++) {
@@ -3392,16 +3393,19 @@ function ecCreate(el, options) {
         M.push(Math.floor(x - 7 * d), Math.floor((py - 7) * d), Math.ceil(14 * d), Math.ceil(14 * d) + 1);
       }
     }
-    // The bar's date on the time axis, kept inside the plot.
-    var tx = barDate(i), tw = (textW(tx, 11, 600) + 14) * d, bx = ecClamp(x - tw / 2, 0, Math.max(0, pw - tw));
-    c.fillStyle = pal.ink;
-    c.fillRect(Math.round(bx), bottom + w, Math.round(tw), L.timeH * d - w);
+    M.push.apply(M, dateTag(c, barDate(i), x, pal.ink, pal.bg));
+  }
+  // A coloured date on the time axis at x (device pixels), kept beside the last dates; the place it took.
+  function dateTag(c, text, x, bg, fg) {
+    var d = L.dpr, tw = (textW(text, 11, 600) + 14) * d, bx = ecClamp(x - tw / 2, 0, Math.max(0, R(L.dateW) - tw)), y = R(L.timeTop), w = lw1();
+    c.fillStyle = bg;
+    c.fillRect(Math.round(bx), y + w, Math.round(tw), L.timeH * d - w);
     c.font = font(11, 600);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillStyle = pal.bg;
-    c.fillText(tx, Math.round(bx + tw / 2), Math.round((L.timeTop + L.timeH / 2) * d));
-    M.push(Math.floor(bx) - 1, bottom, Math.ceil(tw) + 3, cvB.height - bottom);
+    c.fillStyle = fg;
+    c.fillText(text, Math.round(bx + tw / 2), Math.round((L.timeTop + L.timeH / 2) * d));
+    return [Math.floor(bx) - 1, y, Math.ceil(tw) + 3, cvB.height - y];
   }
   // The scale value at the crosshair, written as that pane's axis writes values (with more decimals).
   function crossValue(p, u) {
@@ -5618,16 +5622,7 @@ function ecCreate(el, options) {
     c.restore();
     // A horizontal line's price on the axis, as the chart's own lines have; a selected vertical line's date on the time axis.
     for (k = 0; k < tags.length; k++) tag(c, tags[k].text, tags[k].y, tags[k].col, ecTextOn(ecRgb(tags[k].col) || [0, 0, 0, 1]));
-    for (k = 0; k < times.length; k++) {
-      var d = L.dpr, tw = (textW(times[k].text, 11, 600) + 14) * d, pw = R(L.plotW), bx = ecClamp(times[k].x * d - tw / 2, 0, Math.max(0, pw - tw));
-      c.fillStyle = times[k].col;
-      c.fillRect(Math.round(bx), R(L.timeTop) + lw1(), Math.round(tw), L.timeH * d - lw1());
-      c.font = font(11, 600);
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillStyle = ecTextOn(ecRgb(times[k].col) || [0, 0, 0, 1]);
-      c.fillText(times[k].text, Math.round(bx + tw / 2), Math.round((L.timeTop + L.timeH / 2) * d));
-    }
+    for (k = 0; k < times.length; k++) dateTag(c, times[k].text, times[k].x * L.dpr, times[k].col, ecTextOn(ecRgb(times[k].col) || [0, 0, 0, 1]));
   }
   function dLine(c, a, b) { var d = L.dpr; c.beginPath(); c.moveTo(a.x * d, a.y * d); c.lineTo(b.x * d, b.y * d); c.stroke(); }
   function dFill(c, col, a) { c.fillStyle = ecRgba(ecRgb(col) || pal.accentC, a); }
