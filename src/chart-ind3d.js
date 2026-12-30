@@ -18,7 +18,6 @@ var EI3_UNIT = 8;     // the glass's pixels in one of the page: many bars in one
 var EI3_FAR = 0.25;   // how far the axis makes room for an indicator, on either side, as a part of the candles' own range
 var EI3_ROWS = 4;     // the indicators named in the readout of a candle
 var EI3_LEAST = 38;   // px that a storey needs
-var EI3_NAMES = 30;   // px over the drawing that are free for its names anyway
 var EI3_GAP = 0.05;   // between two storeys, in the 3D chart's units
 var EI3_ROUGH = 0.6;  // px by which a ribbon's depth may miss its line (twice that with joined candles): a third of the painting, and nobody sees it
 var EI3_PTS = 5;      // points of a line for each candle, at the most
@@ -258,8 +257,8 @@ function ei3Make(ctx, host, drawn) {
   function any() { return ctx.inds().length > 0; }
 
   // ---- before the grid is set ----
-  // The room that the names over the chart need beyond the first row, for which there is some: px. It grows and does not shrink while the indicators and the
-  // names' width are the same (a chart opened in 3D at once has not been laid out yet), or the chart would jump when a figure under the pointer is a digit longer and the names wrap.
+  // How tall the names over the chart are: px. It grows and does not shrink while the indicators and the names' width are the same (a chart opened in 3D at
+  // once has not been laid out yet), or the chart would jump when a figure under the pointer is a digit longer and the names wrap.
   var most = 0, mostOf = "";
   function above() {
     var b = boxes(), p = ctx.panes(), a = ctx.inds(), k, j, h = 0, key = [ctx.paneMaxed(), b[0] ? b[0].style.maxWidth : ""];
@@ -269,7 +268,7 @@ function ei3Make(ctx, host, drawn) {
       else if (left.indexOf(p[k].key) >= 0) h += b[k].offsetHeight || 0;
     }
     if (mostOf !== (key = key.join())) { mostOf = key; most = 0; }
-    most = Math.max(most, h - EI3_NAMES);
+    most = Math.max(most, h);
     return Math.round(most);
   }
   function panesNow() { var p = ctx.panes(), s = [ctx.paneMaxed(), above()], k; for (k = 0; k < p.length; k++) s.push(p[k].weight); return s.join(); }

@@ -28,7 +28,7 @@
 //       figures than half their range is left out, so that it does not flatten them. room: [lowest, highest], figures besides that the
 //       axis makes room for. below: { h, ticks: [{ down, text }] }, for a layer: h world units under the floor that belong to it, for
 //       storeys of its own (a price chart's indicators, src/chart-ind3d.js), and the figures at their left edge, each down under the floor.
-//       top: px kept free over the drawing besides, for names of the page's that lie there in several rows.
+//       top: the height in px of names of the page's that lie over the top of the drawing, so that they cover no figure.
 //   v.setOptions(partial)    any option (see E3_DEFAULTS); redraws
 //   v.on("hover", fn)        fn({ row, col, rowLabel, colLabel, value, source }) or fn(null); returns a function that
 //                            stops listening. Also "options" ({ mode } or { autoRotate }) when the reader changes one, and "click"
@@ -956,7 +956,8 @@ function e3Create(el, options) {
     // Seen from one turn (o.fit "view") the labels' own widths say how much room each side needs: the figures of the axis on
     // the left, the ribbons' names beside their near end.
     // The mark in the corner has a row of its own there, on a narrow drawing, so that it covers no date.
-    L.left = L.side = 0; L.foot = one && L.W < 560 ? 24 : 0; L.top = one ? Math.min(G.top, L.H * 0.3) : 0;
+    // The names of the page's (o.grid top) have the room over the box; what is missing of it, as in a low drawing or with several rows, is kept free.
+    L.left = L.side = 0; L.foot = one && L.W < 560 ? 24 : 0; L.top = one && G.top ? e3Clamp(G.top + 12 - padY, 0, L.H * 0.3) : 0;
     var room = L.W - 2 * padX, q;
     if (one && bctx) {
       bctx.font = font(11, 0);

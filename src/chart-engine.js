@@ -4262,8 +4262,15 @@ function ecCreate(el, options) {
     attr(b, "aria-label", label);
     return b;
   }
-  function buildToolbar() {
-    closeMenu(false);
+  // A button that opens a menu.
+  function pops(b, what, bare) {
+    if (!bare) icon("caret", b);
+    attr(b, "aria-haspopup", what || "menu");
+    attr(b, "aria-expanded", "false");
+  }
+  // part: the options that changed, if that is why.
+  function buildToolbar(part) {
+    if (openMenu) return menuBack(part);
     while (bar.firstChild) bar.removeChild(bar.firstChild);
     TB = { items: [], per: {} };
     bar.hidden = o.toolbar === false;
@@ -4287,30 +4294,21 @@ function ecCreate(el, options) {
       TB.iv = btn(g0, "ec-menu-btn", "", "", function () { toggleMenu(TB.iv, ivMenu); });
       TB.ivT = span("ec-btn-t", TB.iv, "");
       TB.iv.title = W.interval;
-      icon("caret", TB.iv);
-      attr(TB.iv, "aria-haspopup", "menu");
-      attr(TB.iv, "aria-expanded", "false");
+      pops(TB.iv);
     }
     var g2 = mk("div", "ec-tb-group", bar);
-    TB.type = btn(g2, "ec-menu-btn", W.type, W.typeTip, function () { toggleMenu(TB.type, typeMenu); });
-    icon("caret", TB.type);
-    attr(TB.type, "aria-haspopup", "menu");
-    attr(TB.type, "aria-expanded", "false");
-    TB.ind = btn(g2, "ec-menu-btn", W.indicators, W.indicators, function () { toggleMenu(TB.ind, indMenu); });
-    icon("caret", TB.ind);
-    attr(TB.ind, "aria-haspopup", "dialog");
-    attr(TB.ind, "aria-expanded", "false");
+    function menuBtn(text, tip, build, what) {
+      var b = btn(g2, "ec-menu-btn", text, tip, function () { toggleMenu(b, build); });
+      pops(b, what);
+      return b;
+    }
+    TB.type = menuBtn(W.type, W.typeTip, typeMenu);
+    TB.ind = menuBtn(W.indicators, W.indicators, indMenu, "dialog");
     if (o.drawTools !== false) {
-      TB.draw = btn(g2, "ec-menu-btn", W.draw, W.draw, function () { toggleMenu(TB.draw, drawMenu); });
-      icon("caret", TB.draw);
-      attr(TB.draw, "aria-haspopup", "menu");
-      attr(TB.draw, "aria-expanded", "false");
+      TB.draw = menuBtn(W.draw, W.draw, drawMenu);
     }
     if (cmpItems().length) {
-      TB.cmp = btn(g2, "ec-menu-btn", W.compare, W.compareTip, function () { toggleMenu(TB.cmp, cmpMenu); });
-      icon("caret", TB.cmp);
-      attr(TB.cmp, "aria-haspopup", "menu");
-      attr(TB.cmp, "aria-expanded", "false");
+      TB.cmp = menuBtn(W.compare, W.compareTip, cmpMenu);
     }
     var g2b = mk("div", "ec-tb-group", bar);
     if (o.alerts === true) TB.alert = btn(g2b, "", W.alert, W.alertTip, function (e) { alertPress(e); });
@@ -4339,8 +4337,7 @@ function ecCreate(el, options) {
     // wider chart those that do not fit do (fitToolbar).
     var g5 = mk("div", "ec-tb-group ec-tb-more", bar);
     TB.more = iconBtn(g5, "more", W.more, function () { toggleMenu(TB.more, moreMenu); });
-    attr(TB.more, "aria-haspopup", "menu");
-    attr(TB.more, "aria-expanded", "false");
+    pops(TB.more, "", 1);
     axAll("last", g5); // the Share button: at the end of the row, never put away
     // The groups and buttons as they stand in the page (an add-on may have put one first), so that the arrow keys go along
     // them in that order.
@@ -4421,13 +4418,9 @@ function ecCreate(el, options) {
   // "more" menu holds them.
   function applyNarrow() {
     if (!TB.items.length || !TB.more) return;
-    var nar = !!L.narrow, list = [TB.log, TB.pct, TB.auto, TB.reset, TB.full, TB.save, TB.table], k, had = doc.activeElement;
-    if (TB.perG) list.push(TB.type, TB.ind, TB.draw);
-    // Compare, Alert and Replay always go into the "more" menu on a phone.
-    list.push(TB.cmp, TB.alert, TB.replay);
-    list.push(TB.undo, TB.redo, TB.cmdk); // TY
-    list.push(TB.shareT); // the word on the Share button; its icon stays
-    list = list.concat(TB.ax || []); // AX
+    // Compare, Alert and Replay always go into the "more" menu on a phone. shareT: the word on the Share button; its icon stays.
+    var nar = !!L.narrow, k, had = doc.activeElement, list = [TB.log, TB.pct, TB.auto, TB.reset, TB.full, TB.save, TB.table, TB.cmp, TB.alert, TB.replay, TB.undo, TB.redo, TB.cmdk, TB.shareT]
+      .concat(TB.ax || [], TB.perG ? [TB.type, TB.ind, TB.draw] : []);
     for (k = 0; k < list.length; k++) if (list[k]) list[k].hidden = nar;
     TB.more.hidden = !nar;
     showGroups();
@@ -4635,12 +4628,26 @@ function ecCreate(el, options) {
     list[e.shiftKey ? last : 0].focus();
     return true;
   }
+  // The toolbar anew while a menu is open: an add-on has come or has a button now, or the page's prices with their options ("part"). None of it disturbs the reader: the menu
+  // stays and belongs to the new button of the same name, or to the "more" button where that one was put away. It goes with any other option, and when there is no such button.
+  function menuBack(part) {
+    var m = openMenu, was = TB, b, k;
+    for (k in part) if (!/^(intervals|fetched|type|timeZone|ranges|period)$/.test(k)) was = 0;
+    openMenu = null;
+    buildToolbar();
+    for (k in was) if (was[k] === m.btn) b = TB[k];
+    openMenu = m;
+    if (b && b.hidden) b = TB.more;
+    if (b && !b.hidden) attr(m.btn = b, "aria-expanded", "true"); else closeMenu();
+  }
+  // Takes an element out of the page, if it is there.
+  function out(n) { if (n && n.parentNode) n.parentNode.removeChild(n); }
   function closeMenu(focusBtn) {
     if (!openMenu) return;
     var m = openMenu;
     openMenu = null;
-    if (m.box.parentNode) m.box.parentNode.removeChild(m.box);
-    if (m.scrim && m.scrim.parentNode) m.scrim.parentNode.removeChild(m.scrim);
+    out(m.box);
+    out(m.scrim);
     attr(m.btn, "aria-expanded", "false");
     if (m.box.ecOnClose) m.box.ecOnClose(); // r4-formula: the editor's preview comes off
     if (focusBtn && m.btn.focus) m.btn.focus();
@@ -5380,7 +5387,7 @@ function ecCreate(el, options) {
     if (!noteEd) return;
     var g = noteEd, txt = keep ? ecDrawText(g.inp.value) : "";
     noteEd = null;
-    if (g.inp.parentNode) g.inp.parentNode.removeChild(g.inp);
+    out(g.inp);
     hint.classList.remove("ec-show");
     if (!dFind(g.dr.id)) return;
     if (keep && txt) {
@@ -6229,7 +6236,7 @@ function ecCreate(el, options) {
     unlater(rp.tmr);
     rp = null;
     rpAt(); // R8-faults
-    if (rpEl && rpEl.parentNode) rpEl.parentNode.removeChild(rpEl);
+    out(rpEl);
     rpEl = null;
     rpB = {};
     load(F, true);
@@ -7323,7 +7330,7 @@ function ecCreate(el, options) {
       else if (TY.need()) tyReload(); // TY
       if ("theme" in part) applyTheme(); else readPalette();
       buildPanes();
-      buildToolbar();
+      buildToolbar(part);
       updateMeta();
       updateLabels();
       if ("period" in part) { pressed = o.period; homeView(false); }
@@ -7450,7 +7457,7 @@ function ecCreate(el, options) {
       closeMenu(false);
       TY.close(); // TY
       axAll("close"); // AX
-      if (root.parentNode) root.parentNode.removeChild(root);
+      out(root);
       ev = {};
     }
   };
@@ -7518,7 +7525,7 @@ function ecCreate(el, options) {
   cmpInit();
   TY.api(api); TY.rebase(null); // TY
   // The add-ons registered for every chart, and those this chart alone asks for.
-  api.use = function (plugin) { var a = axUse(plugin); if (a && !(plugin && plugin.quiet === true)) { buildToolbar(); afterChange(); } return api; }; // AX; R6-words: quiet, an add-on with nothing on the toolbar, leaves an open menu open
+  api.use = function (plugin) { var a = axUse(plugin); if (a && plugin.quiet !== true) { buildToolbar(); afterChange(); } return api; }; // AX; R6-words: quiet, an add-on with nothing on the toolbar, leaves an open menu open
   for (var axk = 0; axk < EC_ADDONS.length; axk++) axUse(EC_ADDONS[axk]);
   if (AX.length) { buildToolbar(); afterChange(); }
   function setMarkersInit() { /* markers, lines and the rest start empty */ }

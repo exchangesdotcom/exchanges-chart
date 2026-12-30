@@ -51,7 +51,7 @@ import { ecuFeeds } from "./chart-feeds.js";
 
 // The version, as semantic versioning has it: a fix raises the third number, an addition the second, and a change that
 // would break a page's code the first (and the folder: /lib/v2/). scripts/build.mjs reads this line.
-var ECL_VERSION = "1.17.0";
+var ECL_VERSION = "1.17.1";
 // The library's stylesheet (public/chart.css and src/chart-lib.css), handed in by the build (eclUseCss); injected once
 // per page into <head> unless the page asks not to (options.css false) because it links /lib/v1/exchanges-chart.css.
 var eclCss = "";

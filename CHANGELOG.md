@@ -4,6 +4,14 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.17.1 (December 2026)
+
+**Two faults on small charts, mended.**
+
+- **An open menu stays open when the page puts in its prices**: `setOptions()` with nothing but `intervals`, `fetched`, `type`, `timeZone`, `ranges` or `period` no longer closes it. On a phone the first tap on "More chart tools"
+  opened the menu and it went by itself when the page then fetched its prices. An add-on that joins with `use()` leaves it open too. Any other setting closes an open menu, as before.
+- **In 3D the names of the indicators no longer lie on the price axis** of a low chart: the box makes room for them.
+
 ## 1.17.0 (December 2026)
 
 **Charts open in 3D, and the indicators work there.**
