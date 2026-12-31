@@ -26,7 +26,8 @@
 import { ecAddon } from "./chart-engine.js";
 import { eclShareOf, eclTheme, eclPageCss, eclUseSurface, eclSetVar, eclLocale, eclFixed, ECL_BASE, ECL_VERSION } from "./chart-lib.js";
 import { e3Create, e3Labels, e3NiceTicks } from "./chart-3d.js";
-import { eoAddon } from "./chart-open3d.js";
+import { eoAddon, eoFits } from "./chart-open3d.js";
+import { evAddon } from "./chart-view3d.js";
 
 var ECS_MAX = 200;
 var ECS_VARS = { background: "--e3-bg", text: "--e3-ink", muted: "--e3-muted", grid: "--e3-line", up: "--e3-rise", down: "--e3-fall", accent: "--e3-accent", font: "--e3-font" };
@@ -95,8 +96,14 @@ function eclSurface(target, options) {
 
   function tone() { return (o.tone || (o.base === "min" ? "accent" : "updown")) === "accent" ? "accent" : ""; }
   // The Share button, as on a price chart (options.share; the window is the share part's: without that file there is no button).
-  function openShare(v, btn) { var A = ecAddon.of("share"); if (A && o.share !== false) A.share3(v, eclShareOf(o.share), o.labels, btn); }
+  function openShare(v, btn) { var A = ecAddon.of("share"), S = {}, s = eclShareOf(o.share), k; if (!A || o.share === false) return; for (k in s) S[k] = s[k]; S.video = filmer(); A.share3(v, S, o.labels, btn); }
   function sharer() { return ecAddon.of("share") && o.share !== false ? openShare : null; }
+  // "Save video", as on a price chart (options.video; src/chart-lib-video-door.js).
+  function filmer() {
+    var A = ecAddon.of("videodoor");
+    return A && A.film && o.share !== false && o.video !== false ? A.film(v3, { labels: o.labels, locale: o.locale, picture: function (b) { openShare(v3, b); } }) : null;
+  }
+  function film() { var F = filmer(); return F ? { text: F.save, fn: function (v, b) { F.open(b); } } : null; }
   // The options that follow from the page's: the writer of figures and the tone.
   function derived(p) {
     var w = ecsWriter(o.format, o.locale, D);
@@ -142,6 +149,7 @@ function eclSurface(target, options) {
     return c ? [].concat(c).join(" ") : (o.source && o.source.text) || "";
   };
   v3 = e3Create(el, first);
+  v3.setOptions({ video: film() });
   root = el.firstChild;
   paint();
   v3.setGrid(grid());
@@ -167,6 +175,7 @@ function eclSurface(target, options) {
     if ("data" in part) D = ecsData(ecsNone(part.data));
     base = ecsBase(o.base, D);
     if ("share" in part) p.share = sharer();
+    if ("share" in part || "video" in part || "labels" in part) p.video = film();
     v3.setOptions(derived(p));
     if ("theme" in part || "colors" in part) paint();
     if (again || "data" in part) v3.setGrid(grid());
@@ -185,6 +194,7 @@ function eclSurface(target, options) {
     });
   };
   api.share = function () { openShare(v3, null); return api; };
+  api.video = function () { var F = filmer(); if (F) F.open(null); return api; };
   api.toPNG = function () { return v3.toPNG(); };
   api.resize = function () { v3.resize(); return api; };
   api.flush = function () { v3.flush(); return api; };
@@ -193,7 +203,8 @@ function eclSurface(target, options) {
 }
 
 ecAddon({
-  name: "lib3d", quiet: true, // nothing on the toolbar: a chart that takes it later keeps the interval menu that the library put there
+  name: "lib3d", make3: e3Create, view: evAddon, fits: eoFits, // for the video file (src/chart-lib-video.js)
+  quiet: true, // nothing on the toolbar: a chart that takes it later keeps the interval menu that the library put there
   setup: function (h) { var W = e3Labels(); for (var k in W) h.words.push(["e3_" + k, W[k].text, W[k].note]); },
   make: function () { return {}; }
 });

@@ -26,8 +26,9 @@
 //       levels [{ value, text, price, color, solid }] (a line at a price across the chart, its name and price at the right; where
 //       there is little room the name is cut, never the price). One farther from the
 //       figures than half their range is left out, so that it does not flatten them. room: [lowest, highest], figures besides that the
-//       axis makes room for. below: { h, ticks: [{ down, text }] }, for a layer: h world units under the floor that belong to it, for
+//       axis makes room for. below: { h, ticks: [{ down, text, hold }] } (hold: the text whose width is kept free, else its own), for a layer: h world units under the floor that belong to it, for
 //       storeys of its own (a price chart's indicators, src/chart-ind3d.js), and the figures at their left edge, each down under the floor.
+//       axis: [low, high], the axis exactly so and not on round figures, for a picture whose scale glides (src/chart-video.js).
 //       top: the height in px of names of the page's that lie over the top of the drawing, so that they cover no figure.
 //   v.setOptions(partial)    any option (see E3_DEFAULTS); redraws
 //   v.on("hover", fn)        fn({ row, col, rowLabel, colLabel, value, source }) or fn(null); returns a function that
@@ -48,7 +49,8 @@
 // of a cell: { head, value, more: [[name, text]], dir }); tick(v) (a figure on the axis); narrow (the width in px
 // under which the buttons show their icons alone, 560); picture (the sources under a
 // saved picture, a text or a function that gives it); share(handle, button): the Share button was pressed (without it there is
-// none); the page opens the window (echShare3 in src/chart-share.js), which draws on handle.canvas(); layer (what else is painted among
+// none); the page opens the window (echShare3 in src/chart-share.js), which draws on handle.canvas(); video ({ text, fn(handle,
+// button) }: a button beside "Save picture", for a page that makes videos, src/chart-video.js); pixelRatio (dots to a px, for a picture's own size); layer (what else is painted among
 // candles or a single ribbon and takes a part of the pointer and the keys: a price chart's drawings, src/chart-draw3d.js. None of its functions
 // is asked for by a chart without one: first(c), cell(c, j, when), last(c), words(c), names(), over(c), down, move, up, tap, dbl, pinch, cursor,
 // leave, key, hover, busy, pic; and, with grid.below, below(c) and pick(x, y)).
@@ -381,7 +383,7 @@ function e3Grid(g) {
   }
   // The marks, links and levels near enough to the figures; the axis makes room for them.
   var one = form && R === 1 && cnt, far = (vmax - vmin) * 0.5 || Math.abs(vmax) * 0.05, a0 = vmin - far, a1 = vmax + far;
-  function near(v) { if (!one || !hsOk(v) || v < a0 || v > a1) return false; vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); return true; }
+  function near(v) { if (g.axis) return !!one && hsOk(v) && v >= g.axis[0] && v <= g.axis[1]; if (!one || !hsOk(v) || v < a0 || v > a1) return false; vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); return true; }
   function some(list, ok) { var out = [], k; for (k = 0; list && k < list.length && out.length < 400; k++) if (list[k] && ok(list[k])) out.push(list[k]); return out; }
   function col(x) { return x >= 0 && x < C; }
   // room: [lowest, highest] figure besides that the axis makes room for; whoever asks for it has held it near the figures (src/chart-ind3d.js).
@@ -393,7 +395,7 @@ function e3Grid(g) {
     form: form, K: K, fit: !!form && !!g.fit, colors: form === "ribbons" && g.colors ? g.colors : null,
     x: g.x > 0 ? e3Clamp(g.x, 0.5, 6) : 0, depth: g.depth > 0 ? e3Clamp(g.depth, 0.1, 4) : 0, tall: g.tall > 0 ? e3Clamp(g.tall, 0.3, 3) : E3_HEIGHT,
     R: R, C: C, z: z, rows: rows, cols: cols, rowsLong: rowsLong, colsLong: colsLong,
-    title: g.title ? String(g.title) : "", rowName: g.rowName ? String(g.rowName) : "", colName: g.colName ? String(g.colName) : "",
+    axis: g.axis && g.axis[1] > g.axis[0] ? g.axis : null, title: g.title ? String(g.title) : "", rowName: g.rowName ? String(g.rowName) : "", colName: g.colName ? String(g.colName) : "",
     kind: g.kind === "seasonality" || g.kind === "terrain" ? g.kind : "", vmin: vmin, vmax: vmax,
     M: Math.max(Math.abs(vmin), Math.abs(vmax)) || 1, count: cnt
   };
@@ -636,7 +638,7 @@ function e3Create(el, options) {
   function now() { return win.performance && win.performance.now ? win.performance.now() : Date.now(); }
 
   // ---- state ----
-  var G = e3Grid(null), geo = { ok: false };
+  var given = null, G = e3Grid(null), geo = { ok: false };
   var cam = { yaw: E3_HOME.yaw, pitch: E3_HOME.pitch, zoom: E3_HOME.zoom }, CAM = null;
   var L = { W: 0, H: 0, dpr: 1, fit: 1, fitP: NaN, scale: 1, mx: 0, my: 0 };
   var pal = null, lut = null, rowLut = [], dirty = 0, rafId = 0, dead = false, ev = {}, anim = null, spin = false, spinLast = 0, shown = true;
@@ -788,7 +790,9 @@ function e3Create(el, options) {
     for (j = 0; j < C; j++) colX[j] = -X / 2 + (j + 0.5) * cw;
     for (i = 0; i < R; i++) rowZ[i] = -Z / 2 + (i + 0.5) * cd;
     // y0: the figure that stands at height 0: zero itself, or the lowest tick where the axis starts near the figures.
-    var T = G.fit ? e3NiceTicks(G.vmin, G.vmax, 5) : e3NiceTicks(Math.min(0, G.vmin), Math.max(allNought() ? 1 : 0, G.vmax), 5), ky = G.tall / (T.hi - T.lo), y0 = G.fit ? T.lo : 0;
+    var T = G.fit ? e3NiceTicks(G.vmin, G.vmax, 5) : e3NiceTicks(Math.min(0, G.vmin), Math.max(allNought() ? 1 : 0, G.vmax), 5);
+    if (G.axis) T = { lo: G.axis[0], hi: G.axis[1], step: T.step, ticks: e3NiceTicks(G.axis[0], G.axis[1], 5).ticks.filter(function (v) { return v >= G.axis[0] && v <= G.axis[1]; }) };
+    var ky = G.tall / (T.hi - T.lo), y0 = G.fit ? T.lo : 0;
     geo = { ok: true, X: X, Z: Z, cw: cw, cd: cd, colX: colX, rowZ: rowZ, ticks: T, ky: ky, y0: y0, yLo: (T.lo - y0) * ky, yHi: (T.hi - y0) * ky, mode: mode() };
     // The foot of the whole: under the floor stand the storeys of the layer, where it has any (grid.below).
     geo.foot = geo.yLo - (G.below ? G.below.h : 0);
@@ -962,11 +966,13 @@ function e3Create(el, options) {
     if (one && bctx) {
       bctx.font = font(11, 0);
       for (q = 0; q < geo.ticks.ticks.length; q++) L.left = Math.max(L.left, textW(bctx, tickText(geo.ticks.ticks[q])) + 14);
-      for (q = 0; G.below && q < G.below.ticks.length; q++) L.left = Math.max(L.left, textW(bctx, G.below.ticks[q].text) + 14);
+      for (q = 0; G.below && q < G.below.ticks.length; q++) L.left = Math.max(L.left, textW(bctx, G.below.ticks[q].hold || G.below.ticks[q].text) + 14);
+      if (G.axis) L.left = L.hold = Math.max(L.hold || 0, L.left); // a scale that glides: neither its figures nor the levels' names take room back, or the picture would twitch
       if (G.R > 1) for (q = 0; q < G.R; q++) L.side = Math.max(L.side, textW(bctx, clip(G.rows[q], 18)) + 14);
       bctx.font = font(11, 600);
       for (q = 0; q < G.levels.length; q++) L.side = Math.max(L.side, textW(bctx, levelText(bctx, G.levels[q])) + 14);
-      L.left = Math.min(L.left, L.W * 0.3); L.side = Math.max(16, Math.min(L.side, L.W * (G.levels.length ? 0.36 : 0.26)));
+      if (G.axis) L.side = L.hold2 = Math.max(L.hold2 || 0, L.side);
+      L.left = Math.min(L.left, L.W * 0.3); L.side = Math.max(16, Math.min(L.side, L.W * (G.levels.length || G.axis ? 0.36 : 0.26)));
       room = L.W - L.left - L.side;
     }
     return { fit: Math.max(10, Math.min(room / ((x1 - x0) || 1), (L.H - 2 * padY - L.foot - L.top) / ((y1 - y0) || 1))), mx: (x0 + x1) / 2, my: (y0 + y1) / 2 };
@@ -1022,7 +1028,7 @@ function e3Create(el, options) {
     return (el.clientHeight || 0) - (cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0);
   }
   function measure() {
-    L.dpr = e3Clamp(+win.devicePixelRatio || 1, 1, 3);
+    L.dpr = e3Clamp(+o.pixelRatio || +win.devicePixelRatio || 1, 1, 3);
     var w = Math.max(200, stage.clientWidth || el.clientWidth || 640), h;
     var fill = o.height === "fill";
     // On a phone the drawing's words grow a little, to be read at arm's length.
@@ -1529,6 +1535,11 @@ function e3Create(el, options) {
       if (low) { ct = clip(G.cols[k], 16); out.cols.push(lowName(p, dC, ct, textW(c, ct), h)); continue; }
       var cx = p[0] + dC[0] * 5, cy = p[1] + dC[1] * 5, ct = clip(G.cols[k], 16);
       out.cols.push({ text: ct, x: cx, y: cy, align: aC, base: bC, box: e3Box(cx, cy, textW(c, ct), h, aC, bC) });
+    }
+    // On a video's picture (src/chart-video.js) nothing beside it gives a long clock time room: a name that the edge would cut moves in.
+    for (k = 0; o.pixelRatio && k < out.cols.length; k++) {
+      var cn = out.cols[k], off = Math.max(0, 2 - cn.box.l) || Math.min(0, L.W - 2 - cn.box.r);
+      cn.x += off; cn.box.l += off; cn.box.r += off;
     }
     // Rows: along the side edge nearer the camera (the farther one from underneath).
     var xn = (CAM.px >= 0) !== under ? X : -X, sx = xn > 0 ? 1 : -1, dR = screenDir(xn, lo, 0, sx * 0.4, 0), aR = alignOf(dR), bR = baseOf(dR);
@@ -2070,6 +2081,7 @@ function e3Create(el, options) {
     reset: "M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5",
     rotate: "M13.5 8c0 1.9-2.5 3.5-5.5 3.5S2.5 9.9 2.5 8 5 4.5 8 4.5c1.3 0 2.5.3 3.4.8M9.6 3.4l1.9 1.9-1.9 1.9",
     share: "M8 9.8V2.3M5.2 5 8 2.2 10.8 5M5.2 7.3H3.3v6.2h9.4V7.3h-1.9",
+    video: "M1.5 4.5h8.5v7H1.5zM10 7.2l4.5-2.4v6.4L10 8.8",
     save: "M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 12.5v1h10v-1",
     table: "M2.5 3h11v10h-11zM2.5 6.3h11M2.5 9.6h11M6.5 3v10"
   };
@@ -2097,7 +2109,7 @@ function e3Create(el, options) {
     return b;
   }
   var viewsWere = "";
-  function viewsNow() { return JSON.stringify([!!o.share, o.toolbar === false, o.viewsLabel || "", o.views || 0]); }
+  function viewsNow() { return JSON.stringify([!!o.share, !!o.video, o.toolbar === false, o.viewsLabel || "", o.views || 0]); }
   function buildTools() {
     viewsWere = viewsNow();
     while (tools.firstChild) tools.removeChild(tools.firstChild);
@@ -2130,6 +2142,7 @@ function e3Create(el, options) {
       emit("options", { autoRotate: o.autoRotate });
     });
     TB.save = btn(tools, "save", W.save, "", savePNG);
+    if (o.video) { TB.video = btn(tools, "video", o.video.text, "", function () { if (o.video) o.video.fn(api, TB.video); }); attr(TB.video, "aria-haspopup", "dialog"); }
     TB.table = btn(tools, "table", W.table, "", function () { tblOn = !tblOn; tblBox.hidden = !tblOn; renderTable(); refreshTools(); });
     attr(TB.table, "aria-controls", tblBox.id);
     if (o.share) {
@@ -2155,6 +2168,7 @@ function e3Create(el, options) {
     var off = !geo.ok;
     TB.surface.disabled = TB.bars.disabled = TB.reset.disabled = TB.rotate.disabled = TB.save.disabled = off;
     if (TB.share) TB.share.disabled = off;
+    if (TB.video) TB.video.disabled = off;
   }
   function chooseMode(m) {
     if (mode() === m) return;
@@ -2480,7 +2494,7 @@ function e3Create(el, options) {
 
   var api = {
     setGrid: function (g) {
-      G = e3Grid(g);
+      G = e3Grid(g); given = g;
       hover = -1; lastEmit = -2; hoverSrc = "";
       forgetWidths(); // of the grid before's words
       build();
@@ -2510,7 +2524,8 @@ function e3Create(el, options) {
     setView: function (v) { v = v || {}; stopAnim(); setCam(v.yaw, v.pitch, v.zoom); return api; },
     toPNG: toPNG, canvas: toCanvas,
     // For the Share window (echShare3 in src/chart-share.js).
-    _parts: { root: root, stage: stage, tip: tip, uid: uid, mk: mk, attr: attr, announce: announce, title: title, file: fileName, W: function () { return W; },
+    // of(): its options and its grid as they were given, for a second chart like it (src/chart-video.js).
+    _parts: { of: function () { return [o, given]; }, root: root, stage: stage, tip: tip, uid: uid, mk: mk, attr: attr, announce: announce, title: title, file: fileName, W: function () { return W; },
       // For the layer (options.layer): a canvas to measure with, the drawing painted again, its overlay, and the bodies and the layer on a canvas of its own.
       pen: bctx, again: function () { want(E3_F.base); }, over: function () { want(E3_F.over); }, paint: paintOn },
     resize: function () { want(E3_F.layout | E3_F.base); return api; },

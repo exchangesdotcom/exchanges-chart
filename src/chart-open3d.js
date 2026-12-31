@@ -6,7 +6,7 @@
 //
 //   eoAddon          the 3D view as an add-on, in place of evAddon. eoAddon.keep(on) is told what a press of the 2D / 3D button
 //                    chose; without an argument it answers whether the reader has charts in 3D. eoAddon.lib: true in the library
-//                    and the widgets (eoFits()). eoAddon.sharer: a function that gives the share add-on (src/chart-share.js) or null; with it toPNG(), picture()
+//                    and the widgets (eoFits(); the volume under the candles is the site's alone). eoAddon.sharer: a function that gives the share add-on (src/chart-share.js) or null; with it toPNG(), picture()
 //                    and the Share window give the picture that is seen, and { flat: true } asks for the flat one. The library and the widgets have it.
 //   eoStart(c, x)    turns chart c to 3D as soon as nobody is using it. x: { now: true for at once and without the fade (a chart
 //                    made anew that was in 3D), view: the picture }.
@@ -26,6 +26,7 @@ var eoAddon = {
     var a = evAddon.make(ctx, handle), V = handle.view3d, refresh = a.refresh, close = a.close, event = a.event, open = V.open, rest = [], gone = false, type, scale;
     // V.auto: it opened by itself and nobody has asked for it since, so it goes when the chart comes to hold what opens flat.
     V.auto = false;
+    V._foot = !eoAddon.lib;
     // handle.flat3 also when it is told to stay flat before it has opened: what the page's code asks for wins over eoStart().
     V.open = function (x, auto) { V.auto = auto === true; open(x); };
     var shut = V.close;
@@ -107,6 +108,8 @@ function eoPictures(ctx, handle, V) {
     if (!A || !S) return false;
     for (k in S) T[k] = S[k];
     if (typeof S.url === "function") T.url = function () { return S.url(handle.getState()); };
+    T.video = ctx.ask("video")[0] || null;
+    T.root = ctx.root;
     ctx.closeMenu(false);
     A.share3(V.chart(), T, ctx.W(), btn);
     return true;

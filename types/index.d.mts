@@ -1,4 +1,4 @@
-// Types of exchanges-chart 1.18.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
+// Types of exchanges-chart 1.19.0. Written by scripts/npm.mjs from the library's own type file. Docs: https://chart.info/docs
 
 declare namespace ExchangesChart {
   /**
@@ -539,6 +539,14 @@ declare namespace ExchangesChart {
      * { url, title, credit }: your own link; without url, pictures alone.
      */
     share?: boolean | ShareOptions;
+    /**
+     * "Save video" and the choice of a video in the Share window: a short film of the chart, made in the reader's own browser, with your brand,
+     * your share.credit and the mark on every picture. Left out: they are there wherever the Share button is. false: neither.
+     * The whole library fetches its video file (exchanges-chart.video) by itself at the first press, from the folder it came from; with the core
+     * build a page loads that file, and exchanges-chart.share, before it makes the chart. No button where the file cannot be had, in a
+     * browser that cannot make videos, and with share: false.
+     */
+    video?: boolean;
     /** Empty bars kept on the right (4). */
     rightOffset?: number;
     /** "zoom" (the default) or "ctrl" (zoom only with Ctrl or ⌘ held, so the page scrolls). */
@@ -886,6 +894,8 @@ declare namespace ExchangesChart {
     shareLink(options?: { drawings?: boolean }): string;
     /** Opens the Share window, also with toolbar: false; nothing with share: false. In 3D it has the 3D picture, unless flat is true. */
     share(options?: { flat?: boolean }): Chart;
+    /** Opens the window that makes a video of the chart, also with toolbar: false; nothing with share: false or video: false, and without prices. */
+    video(): Chart;
     resize(): Chart;
     /** Draws now what is waiting for the next frame. */
     flush(): Chart;
@@ -1011,6 +1021,8 @@ declare namespace ExchangesChart {
     source?: { text: string; href?: string };
     /** The Share button and window, as ChartOptions.share, with the picture as shown (needs the whole library, or exchanges-chart.share). */
     share?: boolean | ShareOptions;
+    /** "Save video" and the choice of a video in the Share window, as ChartOptions.video: the chart turning. false: neither. */
+    video?: boolean;
     locale?: string;
     /** The chart's words in your language, as for create(): those of the 3D chart begin e3_. */
     labels?: Record<string, string>;
@@ -1038,6 +1050,8 @@ declare namespace ExchangesChart {
     on(event: "options", fn: (change: { mode?: "surface" | "bars"; autoRotate?: boolean }) => void): () => void;
     /** Opens the Share window; nothing with share: false. */
     share(): Surface;
+    /** Opens the window that makes a video of the chart; nothing with share: false or video: false. */
+    video(): Surface;
     /** The picture as a PNG data: address, with the mark "Charts by Exchanges.com". */
     toPNG(): string;
     resize(): Surface;

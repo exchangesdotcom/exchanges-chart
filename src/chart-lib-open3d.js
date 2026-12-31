@@ -12,6 +12,7 @@
 //                      and the chart is flat without a button, as the whole library was until 1.16.
 //                      A page's nonce goes along; so does the file's sha384 (eldAddon.sri, from the build) where the library's own
 //                      tag has an integrity attribute.
+//                      The video file comes the same way (eldAddon.load("video", done), for src/chart-lib-video-door.js), at the first press.
 //   when               once the chart has its prices and is within 200 px of the screen, and only if eoFits() says that 3D shows it.
 //                      Nothing is said when it does not come; a press on the button says it.
 //   states             chart.getState() keeps what was chosen, by a press or from code: "flat" or the picture, as extra.in3d. A chart that
@@ -22,19 +23,19 @@ import { eoFits } from "./chart-fits3d.js";
 
 // The library's own tag, while it runs.
 var eldTag = typeof document !== "undefined" && document.currentScript || null, eldFrom = eldTag && /^([^?#]*\/)exchanges-chart(?:\.min)?\.js(?:[?#]|$)/.exec(eldTag.src || "");
-var eldWait = [];
+var eldWait = {};
 function eldHas() { return ecAddon.of("view3d"); }
 // Whether the 3D file can be fetched: a script finds the library as window.ExchangesChart, so it has to be this one.
 function eldCan() {
   if (eldAddon.fetch) return true;
   try { return !!eldFrom && self.ExchangesChart.hooks.mod["chart-engine.js"].ecAddon === ecAddon; } catch (e) { return false; }
 }
-// done(): the file has run, or did not come. One request for all charts; one that failed is made again only for another press.
-function eldLoad(done) {
-  eldWait.push(done);
-  if (eldWait.length > 1) return;
-  function end() { var l = eldWait, k; eldWait = []; for (k = 0; k < l.length; k++) l[k](); }
-  if (eldAddon.fetch) { eldAddon.fetch().then(end, end); return; }
+// name: "3d" or "video"; done(): the file has run, or did not come. One request for all charts; one that failed is made again only for another press.
+function eldLoad(name, done) {
+  if (eldWait[name]) { eldWait[name].push(done); return; }
+  eldWait[name] = [done];
+  function end() { var l = eldWait[name], k; eldWait[name] = null; for (k = 0; k < l.length; k++) l[k](); }
+  if (eldAddon.fetch) { eldAddon.fetch(name).then(end, end); return; }
   var s = document.createElement("script"), nonce;
   s.charset = "utf-8"; // on a page that names no character set
   s.onload = end;
@@ -43,15 +44,15 @@ function eldLoad(done) {
     // The nonce of the library's tag, or of the page's option nonce, which its stylesheet carries (eclPageCss()).
     nonce = eldTag.nonce || (document.getElementById("exchanges-chart-css") || {}).nonce;
     if (nonce) s.setAttribute("nonce", nonce);
-    if (eldTag.integrity && eldAddon.sri) { s.integrity = eldAddon.sri; s.crossOrigin = eldTag.crossOrigin || "anonymous"; } else if (eldTag.crossOrigin) s.crossOrigin = eldTag.crossOrigin;
-    s.src = eldFrom[1] + "exchanges-chart.3d.min.js";
+    if (eldTag.integrity && eldAddon.sri) { s.integrity = eldAddon.sri[name]; s.crossOrigin = eldTag.crossOrigin || "anonymous"; } else if (eldTag.crossOrigin) s.crossOrigin = eldTag.crossOrigin;
+    s.src = eldFrom[1] + "exchanges-chart." + name + ".min.js";
     document.head.appendChild(s);
   } catch (e) { end(); }
 }
 
 var eldTried = false; // it did not come: only a press or the page's code asks again
 var eldAddon = {
-  name: "in3d", fetch: null, sri: "",
+  name: "in3d", fetch: null, sri: null, can: eldCan, load: eldLoad,
   make: function (ctx, handle) {
     // want: "" to open by itself, "flat", or the picture asked for; chosen: by a press or from code.
     var was = ctx.o().view3d === false || ctx.o().view3d === "flat" ? ctx.o().view3d : null, want = was === false || was === "flat" ? "flat" : "", chosen = false, begun = false, busy = false, pressed = false, gone = false, io = null, timer = 0;
@@ -64,7 +65,7 @@ var eldAddon = {
       if (press && !pressed) { pressed = true; ctx.announce(ctx.W().v3Loading); mark(true); }
       if (busy) return;
       busy = true;
-      eldLoad(function () {
+      eldLoad("3d", function () {
         var p = pressed;
         busy = pressed = false;
         if (gone) return;

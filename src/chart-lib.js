@@ -51,7 +51,7 @@ import { ecuFeeds } from "./chart-feeds.js";
 
 // The version, as semantic versioning has it: a fix raises the third number, an addition the second, and a change that
 // would break a page's code the first (and the folder: /lib/v2/). scripts/build.mjs reads this line.
-var ECL_VERSION = "1.18.0";
+var ECL_VERSION = "1.19.0";
 // The library's stylesheet (public/chart.css and src/chart-lib.css), handed in by the build (eclUseCss); injected once
 // per page into <head> unless the page asks not to (options.css false) because it links /lib/v1/exchanges-chart.css.
 var eclCss = "";
@@ -324,7 +324,7 @@ function eclTheme(theme, colors) {
 // newer is on chart.engine.
 var ECL_PASS = ["setMarkers", "setLines", "setRanges", "setCompare", "getCompare", "setVisible", "fit", "reset", "toPNG", "resize",
   "getView", "getDrawings", "setDrawings", "getLayout", "resetLayout", "getSpan", "setSpan", "setCrosshair", "replay", "stopReplay", "getReplay",
-  "getAppearance", "setAppearance", "resetAppearance", "listen", "stopListening", "share", "shareLink", "picture", "setChange"]; // R5-access, R5-share
+  "getAppearance", "setAppearance", "resetAppearance", "listen", "stopListening", "share", "shareLink", "picture", "setChange", "video"]; // R5-access, R5-share
 // The same for what the types add-on (src/chart-types.js) puts on the engine's handle: there in the whole library, and in a
 // page on the core build when that file is loaded before the chart is made.
 var ECL_PASS_TYPES = ["undo", "redo", "history", "commands", "runCommand", "openCommands", "closeCommands"];
@@ -701,7 +701,7 @@ function eclCreate(target, options) {
   for (k = 0; k < ECL_PASS.length + ECL_PASS_TYPES.length; k++) (function (name) {
     if (k >= ECL_PASS.length && typeof eng[name] !== "function") return;
     api[name] = function () {
-      if (!eng[name]) { eclSay("load exchanges-chart.share for " + name + "()"); return name === "share" ? api : ""; } // the core alone
+      if (!eng[name]) { var film = name === "video"; eclSay("load exchanges-chart." + (film ? name : "share") + " for " + name + "()"); return film || name === "share" ? api : ""; } // the core alone
       drain();
       var r = eng[name].apply(eng, arguments);
       // Drawings the page itself put on the chart are no news for the "drawing" event.

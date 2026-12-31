@@ -791,19 +791,35 @@ function echMake(ctx, api, bare) {
   // pixels at scale s: drawn by a second chart, made for the moment out of sight with the same bars and settings, so that
   // it is laid out for that size and its words are sharp; no crosshair, no alert lines, nothing of the page's.
   function cell(w, h, s, opt) {
-    var oo = o(), src = ctx.src(), dark = !!ctx.pal().dark, own = opt.dark === undefined || opt.dark === dark, st = strip(getState(), opt.drawings !== false && oo.drawHide !== true), k;
+    var cv = doc.createElement("canvas"), c, out, T = twin(w, h - ECH_HEAD, s, opt);
+    cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+    c = cv.getContext ? cv.getContext("2d") : null;
+    try {
+      out = echOf(T.chart).canvas();
+      if (c) {
+        var P = echOf(T.chart).pal();
+        c.fillStyle = P.bg; c.fillRect(0, 0, cv.width, cv.height);
+        if (out && c.drawImage) c.drawImage(out, 0, Math.round(ECH_HEAD * s));
+        head(c, w, s, P, T.chart);
+        cv._pal = P;
+      }
+    } finally { T.end(); }
+    return cv;
+  }
+  // The second chart itself: { chart, end() }, for whoever needs it longer than a picture does (src/chart-video.js). opt.bars: other bars than
+  // the chart's own, with their zone and session.
+  function twin(w, h, s, opt) {
+    var oo = o(), src = opt.bars || ctx.src(), dark = !!ctx.pal().dark, own = opt.dark === undefined || opt.dark === dark, st = strip(getState(), opt.drawings !== false && oo.drawHide !== true), k;
     var host = ctx.mk("div", "ec-shr-off", ctx.root);
     host.style.width = w + "px";
     ctx.attr(host, "aria-hidden", "true");
-    var cv = doc.createElement("canvas"), c, out;
-    cv.width = Math.round(w * s); cv.height = Math.round(h * s);
-    c = cv.getContext ? cv.getContext("2d") : null;
     var ch = null;
+    function end() { if (ch) ch.destroy(); ch = null; if (host.parentNode) host.parentNode.removeChild(host); }
     try {
       ch = ecCreate(host, {
-        name: oo.name, legendName: false, locale: oo.locale, labels: oo.labels, timeZone: api.getZone() || oo.timeZone, session: oo.fetched && api.getFetched() ? oo.fetched.session : oo.session, separators: oo.separators, intraday: oo.intraday, price: oo.price, currency: oo.currency, volume: oo.volume, change: oo.change,
+        name: oo.name, legendName: false, locale: oo.locale, labels: oo.labels, timeZone: opt.zone || api.getZone() || oo.timeZone, session: opt.session !== undefined ? opt.session : oo.fetched && api.getFetched() ? oo.fetched.session : oo.session, separators: oo.separators, intraday: opt.bars ? true : oo.intraday, price: oo.price, currency: oo.currency, volume: oo.volume, change: oo.change,
         grid: oo.grid, minBars: oo.minBars, rightOffset: oo.rightOffset, theme: own ? oo.theme : opt.dark ? "dark" : "light", toolbar: false, ranges: false, drawTools: false, replay: false,
-        alerts: false, commands: false, view3d: false, height: Math.max(120, h - ECH_HEAD), pixelRatio: s
+        alerts: false, commands: false, view3d: false, height: Math.max(120, h), pixelRatio: s
       });
       // A page's own colours, set on this chart (the developers' library), when the picture keeps its light or dark.
       var from = ctx.root.style, to = host.firstChild ? host.firstChild.style : null, any = false;
@@ -815,6 +831,7 @@ function echMake(ctx, api, bare) {
       for (k = 0; k < cs.length; k++) list.push({ name: cs[k].name, t: cs[k].raw.t, c: cs[k].raw.c, color: cs[k].color });
       delete st.compare; delete st.period;
       st.span = ctx.getSpan() || undefined;
+      if (opt.bars) { delete st.interval; delete st.range; delete st.span; }
       st.type = ctx.type();
       if (st.drawings) for (k = 0; k < st.drawings.length; k++) st.drawings[k].id = "";
       ch.setState(st);
@@ -823,19 +840,8 @@ function echMake(ctx, api, bare) {
       ch.setMarkers(pg.markers);
       ch.setLines(pg.lines.filter(function (l) { return l.kind !== "alert"; }));
       if (list.length && st.range) ch.setState({ v: 1, range: st.range });
-      out = echOf(ch).canvas();
-      if (c) {
-        var P = echOf(ch).pal();
-        c.fillStyle = P.bg; c.fillRect(0, 0, cv.width, cv.height);
-        if (out && c.drawImage) c.drawImage(out, 0, Math.round(ECH_HEAD * s));
-        head(c, w, s, P, ch);
-        cv._pal = P;
-      }
-    } finally {
-      if (ch) ch.destroy();
-      if (host.parentNode) host.parentNode.removeChild(host);
-    }
-    return cv;
+      return { chart: ch, end: end };
+    } catch (e) { end(); throw e; }
   }
   function rtl() { try { return win.getComputedStyle(ctx.root).direction === "rtl"; } catch (e) { return false; } }
   function font(P, size, weight, s) { return weight + " " + (size * s).toFixed(1) + "px " + P.font; }
@@ -985,7 +991,8 @@ function echMake(ctx, api, bare) {
       picture: function (c) { return picture({ size: c.size === "shown" ? "" : c.size, dark: c.dark, drawings: c.draws, all: c.many }); },
       alt: function (many) { var v = api.getView(), n = ctx.D().n; return fill(W().shAlt, { name: names(many), from: n ? ctx.dateText(v.from, "short") : "", to: n ? ctx.dateText(v.to, "short") : "" }); },
       file: fileName, num: function (n) { return H.fmtNum(n, 0, o().locale); },
-      draws: function () { return o().drawHide !== true; }
+      draws: function () { return o().drawHide !== true; },
+      video: function () { return ctx.ask("video")[0] || null; }
     });
     me.open(many);
     return api;
@@ -1004,7 +1011,7 @@ function echMake(ctx, api, bare) {
   api.shareLink = function (opt) { return linkOf(!!(opt && opt.all), !(opt && opt.drawings === false)).href; };
   api.share = function (opt) { return open(!!(opt && opt.all)); };
   api._echName = function () { return String(o().name || W().chart); };
-  ECH_OF.push([api, { cell: cell, credits: ctx.credits, canvas: function () { return bare ? bare() : ctx.canvas(); }, pal: ctx.pal, box: function () { return me && me.box(); } }]);
+  ECH_OF.push([api, { cell: cell, twin: twin, days: daysText, credits: ctx.credits, canvas: function () { return bare ? bare() : ctx.canvas(); }, pal: ctx.pal, box: function () { return me && me.box(); } }]);
   return {
     data: function () { if (pend && ctx.D().n) place(); },
     event: function (name) { if (name === "options" || name === "drawings" || name === "compare" || name === "range" || name === "panes") changed(); },
@@ -1031,7 +1038,7 @@ function echMake(ctx, api, bare) {
 // outside itself but ecmOurs() of src/chart-mark.js.
 // echWindow(ctx, K): ctx, the chart's own parts (doc, win, root, stage, uid, mk, attr, on, icon, later, unlater, announce, W, pal);
 // K, what it shares: share() (its options), all() (the charts there are to share together), link(many, draws), title(many),
-// picture(choice) (a canvas), alt(many), file(many), num(n), back() (the button, for the focus), and draws() where the picture has
+// picture(choice) (a canvas), alt(many), file(many), num(n), back() (the button, for the focus), video() (another window, for a video, or null), and draws() where the picture has
 // drawings, sizes and colours to choose. Returns { open(many), close(focus), escape(target), box() }.
 function echWindow(ctx, K) {
   var doc = ctx.doc, win = ctx.win;
@@ -1096,6 +1103,14 @@ function echWindow(ctx, K) {
     ctx.on(ov, "click", function (e) { if (e.target === ov && downOn === ov) close(true); });
     ctx.on(ov, "keydown", keys);
     if (list.length > 1) seg(box, w.shScope, [["one", w.shOne], ["all", echFill(w.shAll, { n: K.num(list.length) })]], choice.many ? "all" : "one", function (v) { choice.many = v === "all"; renew(); });
+    // Where videos can be made too (src/chart-video-door.js): { text, pic, label, open(button, done) } leads to the other window.
+    var vid = K.video && K.video();
+    if (vid) var vseg = seg(box, vid.label, [["pic", w.shPicture], ["video", vid.text]], "pic", function (v) {
+      var b = B, at = vseg.lastChild;
+      if (v !== "video") return;
+      ctx.attr(vseg, "aria-busy", "true");
+      vid.open(b.back, function (err) { if (B !== b) return; if (err) { ctx.attr(vseg, "aria-busy", null); ctx.attr(at, "aria-pressed", "false"); ctx.attr(vseg.firstChild, "aria-pressed", "true"); say(err); } else close(false); });
+    });
     // On a phone or tablet the device's own list of apps comes first, large; elsewhere among the rest.
     function appBtn(at, cls) { B.apps = button(at, "ec-shr-btn " + cls, w.shApps, apps); }
     if (first) appBtn(box, "ec-shr-main ec-shr-first");
@@ -1359,7 +1374,7 @@ function echShare3(v, S, words, back) {
   W.save = P.W().save; W.chart = (words && words.chart) || "";
   S = S && typeof S === "object" ? S : {};
   if (v._shr) v._shr(); // the one before
-  host = P.mk("div", "ec ec-shr-3d" + (p.dark ? " ec-dark" : " ec-light"), P.root);
+  host = P.mk("div", "ec ec-shr-3d" + (p.dark ? " ec-dark" : " ec-light"), S.root || P.root); // S.root: the chart round it, whose 2D / 3D toggle would lie over the window
   if (host.style.setProperty) [["bg", p.bg], ["ink", p.ink], ["muted", p.muted], ["line", p.grid], ["accent", p.accent], ["font", p.font]].forEach(function (x) { host.style.setProperty("--ec-" + x[0], x[1]); });
   ctx = {
     doc: doc, win: win, root: host, stage: P.stage, uid: P.uid, mk: P.mk, attr: P.attr, icons: {}, W: function () { return W; }, announce: P.announce,
@@ -1368,6 +1383,7 @@ function echShare3(v, S, words, back) {
   me = echWindow(ctx, {
     share: function () { return S; }, all: function () { return []; }, back: function () { return back && back.parentNode ? back : null; },
     link: function () { return echLink(win, S.url, function () { return null; }); }, title: function () { return echTitle(ctx, S.title, P.title(), false); },
+    video: function () { return S.video || null; },
     picture: function () { return v.canvas(); }, alt: P.title, file: P.file, num: String
   });
   v._shr = function () { me.close(false); if (host.parentNode) host.parentNode.removeChild(host); };
@@ -1381,7 +1397,7 @@ var ECH_PLUGIN = {
   setup: function (h) { ECH_H = h; for (var k = 0; k < ECH_WORDS.length; k++) h.words.push(ECH_WORDS[k]); },
   make: echMake,
   // Without a chart (ecAddon.of("share")).
-  share3: echShare3, pack: echPack, unpack: echUnpack, is: echIs, clean: echState, more: echMore, strict: echStrict, MAX: ECH_MAX,
+  share3: echShare3, at: echOf, saves: echSaves, allowed: echAllowed, pack: echPack, unpack: echUnpack, is: echIs, clean: echState, more: echMore, strict: echStrict, MAX: ECH_MAX,
   type: function (t) { return typeof t === "string" && ECH_H.types.indexOf(t) >= 0; }
 };
 ecBareFor(ECH_PLUGIN);

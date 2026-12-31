@@ -4,6 +4,29 @@ Versions follow semantic versioning: a fix raises the third number, an addition 
 break a page's code the first. `/lib/v1/` always holds the newest 1.x; `/lib/<version>/` holds one version and never
 changes, so a page may pin it with an `integrity` attribute (the values are in `integrity.json` beside the files).
 
+## 1.19.0 (December 2026)
+
+**A reader can save a chart as a short video.**
+
+- **"Save video"** stands beside "Save picture", and the Share window has the choice of a picture or a video. The 3D chart turns once all the way round or sways from side to side; the period, the last session,
+  a trade or what came after a point the reader picks plays bar by bar; compared markets run a race. Only what the chart can show is offered. An MP4 file of 6 to 30 seconds, tall, square or wide, light or dark.
+- **It is made in the reader's own browser.** Nothing is sent anywhere, and no server of yours or ours works for it. Your `brand`, your `share.credit` and the mark are on every picture; your theme's colours too.
+- **New file**: `exchanges-chart.video.min.js` (and `.video.mjs`), 18 KB as sent. The whole library fetches it by itself at the first press, from the folder it came from, as it does with the 3D file; a chart nobody
+  makes a video of loads nothing of it. **If you host the library yourself, copy this file too**; a bundler that takes `exchanges-chart.mjs` needs `exchanges-chart.video.mjs` beside it. With the core build, load it after `exchanges-chart.share`.
+- **`video: false`** leaves the button and the choice out, for a price chart and for `surface()`. So does `share: false`. **`chart.video()`** and `surface.video()` open the window from a button of your own.
+- **A page that loads `/lib/v1/` gets the button by itself.** A page that names a version, such as `/lib/1.18.0/`, stays as it is.
+- Mended: in 3D the 2D / 3D toggle no longer shows through the Share window.
+
+## 1.18.2 (December 2026)
+
+**Nothing looks or works differently.** The library shares its code for pictures and for 3D with the charts of exchanges.com, which can now save a chart as a video.
+The library and the widgets offer no video.
+
+## 1.18.1 (December 2026)
+
+**Nothing looks or works differently.** The 3D file shares its code with the charts of exchanges.com, which now show the volume under the candles in 3D by themselves.
+In the library that strip stays off, as before: add the indicator `volume` to have it.
+
 ## 1.18.0 (December 2026)
 
 **The 2D / 3D button is a small sliding toggle at the foot of the chart.**

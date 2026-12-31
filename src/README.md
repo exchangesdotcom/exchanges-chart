@@ -1,7 +1,7 @@
-# The source of ExchangesChart 1.18.0
+# The source of ExchangesChart 1.19.0
 
-Every file that the released files of version 1.18.0 are made from, each as the build read it. They are plain ES5 scripts with `import` and
-`export` lines, four stylesheets, the TypeScript types and three small wrappers. The library has no dependencies. Licence: the Apache License 2.0
+Every file that the released files of version 1.19.0 are made from, each as the build read it. They are plain ES5 scripts with `import` and
+`export` lines, five stylesheets, the TypeScript types and three small wrappers. The library has no dependencies. Licence: the Apache License 2.0
 ([`LICENSE.txt`](../LICENSE.txt), [`NOTICE.txt`](../NOTICE.txt)).
 
 ## Building it
@@ -47,6 +47,8 @@ makes them: after a change of yours they differ from the released ones, as they 
 | [`chart-lib-element.mjs`](chart-lib-element.mjs) | `exchanges-chart-element.mjs`, as it is |
 | [`chart-lib-open3d.js`](chart-lib-open3d.js) | the whole library; the file `exchanges-chart.3d`, which no build holds |
 | [`chart-lib-react.mjs`](chart-lib-react.mjs) | `exchanges-chart-react.mjs`, as it is |
+| [`chart-lib-video-door.js`](chart-lib-video-door.js) | the whole library; the file `exchanges-chart.video`, which no build holds |
+| [`chart-lib-video.js`](chart-lib-video.js) | the file `exchanges-chart.video`, which no build holds |
 | [`chart-lib-vue.mjs`](chart-lib-vue.mjs) | `exchanges-chart-vue.mjs`, as it is |
 | [`chart-lib.css`](chart-lib.css) | `exchanges-chart.css`, and the page itself |
 | [`chart-lib.d.ts`](chart-lib.d.ts) | `exchanges-chart.d.ts`, as it is |
@@ -59,12 +61,17 @@ makes them: after a change of yours they differ from the released ones, as they 
 | [`chart-time.js`](chart-time.js) | the whole library and the core |
 | [`chart-trade.js`](chart-trade.js) | the whole library; the file `exchanges-chart.trading` |
 | [`chart-types.js`](chart-types.js) | the whole library; the file `exchanges-chart.types` |
+| [`chart-video-door.js`](chart-video-door.js) | the whole library; the file `exchanges-chart.video`, which no build holds |
+| [`chart-video-words.js`](chart-video-words.js) | the file `exchanges-chart.video`, which no build holds |
+| [`chart-video.js`](chart-video.js) | the file `exchanges-chart.video`, which no build holds |
 | [`chart-view3d-door.js`](chart-view3d-door.js) | the whole library; the file `exchanges-chart.3d`, which no build holds |
 | [`chart-view3d.js`](chart-view3d.js) | the file `exchanges-chart.3d`, which no build holds |
 | [`chart.css`](chart.css) | `exchanges-chart.css`, and the page itself |
 | [`chart3d.css`](chart3d.css) | `exchanges-chart.css`, and the page itself |
 | [`charttrade.css`](charttrade.css) | `exchanges-chart.css`, and the page itself |
+| [`chartvideo.css`](chartvideo.css) | `exchanges-chart.css`, and the page itself |
 | [`series-view.js`](series-view.js) | the whole library and the core |
+| [`video-file.js`](video-file.js) | the file `exchanges-chart.video`, which no build holds |
 
 The head of each file says what it does. `chart-lib.js` is the library a page calls; `chart-engine.js` is the chart itself.
 
@@ -73,12 +80,12 @@ The head of each file says what it does. `chart-lib.js` is the library a page ca
 - **One file.** Each module becomes a function of its own inside `exchanges-chart.js`: its `import` lines are bound to what the modules
   before it give back, and its `export` line is what the function gives back. Nothing but `ExchangesChart` reaches the page. The modules, in
   order: `series-view.js`, `chart-mark.js`, `chart-licence.js`, `chart-time.js`, `chart-formula.js`, `chart-fits3d.js`, `chart-engine.js`, `chart-trade.js`, `chart-ext.js`, `chart-feeds.js`, `chart-lib.js`.
-- **Plugins of the engine** are put inside the engine's own function, after it: `chart-drawings2.js`, `chart-types.js`, `chart-studies.js`, `chart-access.js`, `chart-share.js`, `chart-fast.js`, `chart-view3d-door.js`, `chart-lib-open3d.js`.
+- **Plugins of the engine** are put inside the engine's own function, after it: `chart-drawings2.js`, `chart-types.js`, `chart-studies.js`, `chart-access.js`, `chart-share.js`, `chart-fast.js`, `chart-view3d-door.js`, `chart-lib-open3d.js`, `chart-video-door.js`, `chart-lib-video-door.js`.
 - **The core** (`exchanges-chart.core`) holds `series-view.js`, `chart-mark.js`, `chart-licence.js`, `chart-time.js`, `chart-engine.js`, `chart-ext.js`, `chart-lib.js`, with the plugins
   `chart-access.js`, `chart-fast.js`. What it leaves out is a file each, loaded after it:
   `drawings`, `types`, `studies`, `share`, `formulas`, `trading`, `feeds`. For `chart-formula.js`, `chart-trade.js`, `chart-feeds.js` the core holds a stand-in of a few lines, written by
-  the build, which the file fills when it arrives. 3 more files are in no build:
-  `strategy`, `3d`, `events`.
+  the build, which the file fills when it arrives. 4 more files are in no build:
+  `strategy`, `3d`, `video`, `events`.
 - **One import is not here:** `_t` of `i18n-core.js`, the translation function of exchanges.com. The build puts a function in its place that gives the
   English text back; a page hands in other languages as `labels`.
 - `series-view.js` is shared with the pages of exchanges.com. The build empties 16 of its functions, which the library does not use, and they are empty here too: `hsCredit`, `hsAsset`, `hsSeries`, `hsSplit`, `hsOther`, `hsJoin`, `hsCut`, `hsAlign`, `hsPair`, `hsReturns`, `hsLogReturns`, `hsVol`, `hsMaxDrawdown`, `hsCorr`, `hsResample`, `hsRebase`.

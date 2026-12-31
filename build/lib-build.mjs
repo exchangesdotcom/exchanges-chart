@@ -61,13 +61,16 @@ export const LIB_ADDONS = [
   { file: "chart-lab.js", name: "strategy", kind: "extra", of: "exchanges-chart.mjs", join: "EC.hooks.mod[\"chart-engine.js\"].ecAddon(ecbAddon);" },
   // A chart in 3D: the button, the 3D view and the 3D chart it is drawn with (src/chart-lib-3d.js).
   { file: "chart-lib-3d.js", name: "3d", kind: "extra", of: "exchanges-chart.mjs", with: ["chart-3d.js", "chart-draw3d.js", "chart-ind3d.js", "chart-view3d.js", "chart-view3d-door.js", "chart-fits3d.js", "chart-open3d.js", "chart-lib-open3d.js"], css: "chart3d.css", part: "toggle" },
+  // The window that makes videos of a chart, fetched by the whole library at the first press (src/chart-lib-video.js).
+  { file: "chart-lib-video.js", name: "video", kind: "extra", of: "exchanges-chart.mjs", with: ["video-file.js", "chart-video.js", "chart-video-words.js", "chart-video-door.js", "chart-lib-video-door.js"], css: "chartvideo.css" },
   // R6-events: earnings, dividends and splits on the time axis, for a feed with getEvents() or the option events; in no build either.
   { file: "chart-events.js", name: "events", kind: "extra", of: "exchanges-chart.mjs", join: "EC.hooks.mod[\"chart-engine.js\"].ecAddon(evtAddon);" },
 ];
 
 // Engine plugins of the whole library alone, beside those of LIB_ADDONS: its charts open in 3D and fetch the 3D file themselves, so it has the
-// 3D / 2D button and the add-on that does that. The core has neither: there a page loads the 3D file, which brings both.
-const WHOLE = ["chart-view3d-door.js", "chart-lib-open3d.js"];
+// 3D / 2D button and the add-on that does that. The core has neither: there a page loads the 3D file, which brings both. The same for videos:
+// the button "Save video" and what fetches the video file.
+const WHOLE = ["chart-view3d-door.js", "chart-lib-open3d.js", "chart-video-door.js", "chart-lib-video-door.js"];
 
 // The site's own imports that no other site has, and what stands in their place: its translation function gives the English back.
 const STUBS = { "i18n-core.js": { _t: "function (s) { return String(s == null ? \"\" : s); }" } };
@@ -78,8 +81,8 @@ const strip = (text) => text.replace(/^import [^\n]*\n/gm, "").replace(/^export 
 const exportsOf = (text) => { const out = []; text.replace(/^export \{([^}]*)\};?\s*$/gm, (m, l) => { out.push(...list(l).map(([, b2]) => b2)); return ""; }); return out; };
 const cssMin = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{};,])\s*/g, "$1").replace(/;}/g, "}").trim();
 const NAMED = ["version", "create", "surface", "sync", "parseTime", "toColumns", "resolution", "words", "randomWalkFeed", "packState", "readState", "tradingSimulator", "feeds", "registerIndicator", "indicators"];
-// The stylesheets: chart.css, the engine's; chart-lib.css, the library's own; charttrade.css and chart3d.css, of trading and of 3D.
-const SHEETS = ["chart.css", "chart-lib.css", "charttrade.css", "chart3d.css"];
+// The stylesheets: chart.css, the engine's; chart-lib.css, the library's own; charttrade.css, chart3d.css and chartvideo.css, of trading, of 3D and of videos.
+const SHEETS = ["chart.css", "chart-lib.css", "charttrade.css", "chart3d.css", "chartvideo.css"];
 
 // Every file of the library for one version string, name -> bytes. io:
 //   version          the version the files name ("1.14.0", or "1.14.1-dev.3fa9c2d1" for a build that is no release)
@@ -147,7 +150,7 @@ export async function makeLibrary(io) {
   // The words of the full build, from the build itself, and those of the extra files, from their lists.
   const wordsJson = (factory) => {
     const all = new Function("return (" + factory + ")()")().words();
-    for (const [f, name, pre] of [["chart-lab.js", "ECB_WORDS", ""], ["chart-events.js", "EVT_WORDS", ""], ["chart-view3d-door.js", "EVD_WORDS", ""], ["chart-view3d.js", "EV_WORDS", ""], ["chart-3d.js", "E3_WORDS", "e3_"]])
+    for (const [f, name, pre] of [["chart-lab.js", "ECB_WORDS", ""], ["chart-events.js", "EVT_WORDS", ""], ["chart-view3d-door.js", "EVD_WORDS", ""], ["chart-view3d.js", "EV_WORDS", ""], ["chart-3d.js", "E3_WORDS", "e3_"], ["chart-video-words.js", "EVW_WORDS", ""]])
       for (const [k, text, note] of new Function("return " + new RegExp("^var " + name + " = (\\[[\\s\\S]*?^\\]);", "m").exec(read(f))[1])()) all[pre + k] = { text, note };
     return JSON.stringify(all, null, 1) + "\n";
   };
@@ -166,8 +169,8 @@ export async function makeLibrary(io) {
   const allPlugins = ENGINE_PLUGINS.concat(pluginAddons.filter((p) => !ENGINE_PLUGINS.includes(p)), WHOLE), full = factoryOf(allPlugins, css, {}), core = factoryOf(corePlugins, cssCore, slots);
   const from = (fl, plugins) => "// Written by scripts/build.mjs from src/" + fl.files.concat(plugins).join(", src/") + ", and their stylesheets. Do not edit.\n";
   const headFull = notice("") + from(full, ENGINE_PLUGINS), headCore = notice(" (core)") + from(core, corePlugins);
-  // The module says in so many words which file it fetches for 3D, so that a bundler finds it.
-  set("exchanges-chart.mjs", esmOf(full.text, headFull, OPEN3D + ".fetch = function () { return import(\"./exchanges-chart.3d.mjs\"); };\n"));
+  // The module says in so many words which files it fetches, for 3D and for videos, so that a bundler finds them.
+  set("exchanges-chart.mjs", esmOf(full.text, headFull, OPEN3D + ".fetch = function (name) { return name === \"video\" ? import(\"./exchanges-chart.video.mjs\") : import(\"./exchanges-chart.3d.mjs\"); };\n"));
   set("exchanges-chart.core.js", umdOf(core.text, headCore));
   set("exchanges-chart.core.mjs", esmOf(core.text, headCore));
   set("exchanges-chart.core.min.js", await minify(umdOf(core.text, headCore)));
@@ -201,12 +204,12 @@ export async function makeLibrary(io) {
     set("exchanges-chart." + A.name + ".min.js", await minify(headAdd + "(function (EC) {\n" + inner + "\n})(typeof self !== \"undefined\" ? self.ExchangesChart : this.ExchangesChart);\n"));
     set("exchanges-chart." + A.name + ".mjs", headAdd + "import ExchangesChart from \"./" + (A.of || "exchanges-chart.core.mjs") + "\";\n(function (EC) {\n" + inner + "\n})(ExchangesChart);\nexport default ExchangesChart;\n");
   }
-  // The scripts know the fingerprint of the 3D file that they fetch, for pages that give the library's own (src/chart-lib-open3d.js).
-  const whole = umdOf(full.text.replace(/return lib\.ExchangesChart;\n\}$/, () => "lib." + OPEN3D + ".sri = " + JSON.stringify(sri(out.get("exchanges-chart.3d.min.js"))) + ";\nreturn lib.ExchangesChart;\n}"), headFull);
+  // The scripts know the fingerprints of the files that they fetch, for pages that give the library's own (src/chart-lib-open3d.js).
+  const whole = umdOf(full.text.replace(/return lib\.ExchangesChart;\n\}$/, () => "lib." + OPEN3D + ".sri = " + JSON.stringify({ "3d": sri(out.get("exchanges-chart.3d.min.js")), video: sri(out.get("exchanges-chart.video.min.js")) }) + ";\nreturn lib.ExchangesChart;\n}"), headFull);
   set("exchanges-chart.js", whole);
   set("exchanges-chart.min.js", await minify(whole));
   for (const w of ["react", "vue", "element"]) set("exchanges-chart-" + w + ".mjs", notice(" (" + w + ")") + io.wrapper(w));
-  set("exchanges-chart.css", "/* Exchanges.com free chart library " + version + ". Apache License 2.0 (SPDX-License-Identifier: Apache-2.0), copyright 2026 Exchanges.com. Written by scripts/build.mjs from public/chart.css, src/chart-lib.css, public/charttrade.css and public/chart3d.css. */\n" + cssAll + "\n");
+  set("exchanges-chart.css", "/* Exchanges.com free chart library " + version + ". Apache License 2.0 (SPDX-License-Identifier: Apache-2.0), copyright 2026 Exchanges.com. Written by scripts/build.mjs from public/chart.css, src/chart-lib.css, public/charttrade.css, public/chart3d.css and public/chartvideo.css. */\n" + cssAll + "\n");
   out.set("exchanges-chart.d.ts", Buffer.from(io.types));
   set("exchanges-chart.words.json", wordsJson(full.text));
   for (const [name, buf] of await io.translated(out.get("exchanges-chart.words.json").toString("utf8"))) out.set(name, Buffer.from(buf));

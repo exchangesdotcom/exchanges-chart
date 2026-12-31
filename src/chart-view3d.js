@@ -61,9 +61,10 @@ function evGroups(i0, i1, max) {
   out.size = g;
   return out;
 }
-// Bars S ({ t, o, h, l, c }) i0 to i1 as candles, joined where there are more than max.
-function evCandles(S, i0, i1, max) {
-  var G = evGroups(i0, i1, max), out = { t: [], o: [], h: [], l: [], c: [], size: G.size, groups: [] }, k, i; // groups: the bars of each candle
+// Bars S ({ t, o, h, l, c }) i0 to i1 as candles, joined where there are more than max, or as the groups G say.
+function evCandles(S, i0, i1, max, G) {
+  G = G || evGroups(i0, i1, max);
+  var out = { t: [], o: [], h: [], l: [], c: [], size: G.size, groups: [] }, k, i; // groups: the bars of each candle
   for (k = 0; k < G.length; k++) {
     var o = NaN, h = -Infinity, l = Infinity, c = NaN;
     for (i = G[k][0]; i <= G[k][1]; i++) {
@@ -78,6 +79,23 @@ function evCandles(S, i0, i1, max) {
     out.t.push(S.t[G[k][1]]); out.o.push(o); out.h.push(h); out.l.push(l); out.c.push(c); out.groups.push(G[k]);
   }
   return out;
+}
+// A period that is being drawn bar by bar (view3d._run, for src/chart-video.js: { i0, i1, t: the times of all its bars, axis: [low, high] }), of
+// which S holds the bars up to now: candles of the same bars each time, counted from the first, so that nothing flickers.
+function evRunning(S, run, max) {
+  var g = Math.max(1, Math.ceil((run.i1 - run.i0 + 1) / max)), G = [], a;
+  for (a = run.i0; a <= run.i1 && a < S.n; a += g) G.push([a, Math.min(a + g - 1, run.i1, S.n - 1)]);
+  G.size = g;
+  return evCandles(S, run.i0, run.i1, max, G);
+}
+// The places of the candles still to come: a date and no price.
+function evToCome(K, run) {
+  var last = K.groups.length - 1;
+  if (last >= 0) K.t[last] = run.t[Math.min(run.i0 + (last + 1) * K.size - 1, run.i1)]; // the one still growing is named by its last day too
+  for (var a = run.i0 + K.groups.length * K.size, b; a <= run.i1; a += K.size) {
+    b = Math.min(a + K.size - 1, run.i1);
+    K.t.push(run.t[b]); K.o.push(NaN); K.h.push(NaN); K.l.push(NaN); K.c.push(NaN); K.groups.push([a, b]);
+  }
 }
 // The last close of { t, c } at or before time x, no older than stale ms; NaN when none.
 function evAt(s, x, stale) {
@@ -143,7 +161,7 @@ var evAddon = {
     // The drawings, in the picture of the price. A tool chosen over another picture leads there.
     var host = {
       V: function () { return V; }, price: function () { return which === "price"; }, toPrice: function () { which = "price"; sig = ""; draw(); tell(); },
-      bars: function () { return which === "price" ? cur : null; }, h: function () { return evH; }, placed: function () { if (V) { studied.place(); if (studied.moved()) soon(); } }
+      bars: function () { return which === "price" ? cur : null; }, h: function () { return evH; }, foot: function () { return handle.view3d._foot === true; }, placed: function () { if (V) { studied.place(); if (studied.moved()) soon(); } }
     }, drawn = ed3Make(ctx, host), studied = ei3Make(ctx, host, drawn);
 
     function W() { return ctx.W(); }
@@ -224,11 +242,12 @@ var evAddon = {
       return out;
     }
     function drawPrice(S, at) {
-      var w = ctx.stage.clientWidth || 640, max = evH.clamp(Math.floor(w / 6), 40, 190), K = evCandles(S, at[0], at[1], max), W1 = W(), P = placed(S, K, at), plan;
+      var w = ctx.stage.clientWidth || 640, max = evH.clamp(Math.floor(w / 6), 40, 190), run = handle.view3d._run, K = run ? evRunning(S, run, max) : evCandles(S, at[0], at[1], max), W1 = W(), P = placed(S, K, at), plan;
       cur = K;
       drawn.fresh();
       plan = studied.plan(S, K, at, high(1.4));
       K.on = P;
+      if (run) evToCome(K, run);
       note = !S.hasOHLC ? W1.v3Closes : K.size > 1 ? evFill(W1.v3Joined, { n: evH.fmtNum(K.size, 0, ctx.o().locale) }) : "";
       set({
         home: { yaw: -0.32, pitch: 0.24 }, tone: S.hasOHLC ? "" : "accent", value: function (v) { return ctx.priceText(v); }, tick: tickPrice,
@@ -237,7 +256,7 @@ var evAddon = {
           return { head: longDate(K.t[j], S.step), value: ctx.priceText(K.c[j]), dir: up, more: (S.hasOHLC ? [[W1.o, ctx.priceText(K.o[j])], [W1.h, ctx.priceText(K.h[j])], [W1.l, ctx.priceText(K.l[j])], [W1.c, ctx.priceText(K.c[j])]] : []).concat((P.texts[j] || []).slice(0, 4), studied.rows(j)) };
         }
       }, {
-        form: S.hasOHLC ? "candles" : "ribbons", fit: true, marks: P.marks, links: P.links, levels: P.levels, z: [K.c], o: K.o, h: K.h, l: K.l, x: wide(), depth: S.hasOHLC ? 0.28 : 0.4, tall: plan.tall, below: plan.below, room: plan.room, top: plan.top,
+        form: S.hasOHLC ? "candles" : "ribbons", fit: true, marks: P.marks, links: P.links, levels: P.levels, z: [K.c], o: K.o, h: K.h, l: K.l, x: wide(), depth: S.hasOHLC ? 0.28 : 0.4, tall: plan.tall, below: plan.below, room: plan.room, top: plan.top, axis: run ? run.axis : null,
         cols: dates(K.t, S.step), colsLong: longDates(K.t, S.step), rows: ["\u00a0"], rowsLong: [ctx.chartName()], title: ctx.chartName(), rowName: W1.v3Price, colName: W1.date
       });
     }
@@ -309,8 +328,9 @@ var evAddon = {
       var S = src(), at, s;
       if (!S) { sig = ""; note = ""; set({}, { z: [] }); return; }
       if ((which === "volume" && !S.hasVol) || (which === "compare" && !canCompare())) { which = "price"; tell(); }
-      at = span(S);
-      s = state(S, at);
+      var run = handle.view3d._run;
+      at = run ? [run.i0, Math.min(run.i1, S.n - 1)] : span(S);
+      s = state(S, at) + (run ? run.axis : "");
       if (s !== sig) {
         sig = s;
         if (which === "volume") drawVolume(S, at); else if (which === "compare") drawCompare(S, at); else drawPrice(S, at);
@@ -425,6 +445,8 @@ var evAddon = {
     }
     handle.view3d = {
       open: open, close: function () { close(false); }, toggle: function () { if (panel) close(false); else open(); }, isOpen: function () { return !!panel; },
+      _run: null, _draw: draw, // a period drawn bar by bar (evRunning()), and the picture drawn anew at once
+      _foot: false, // true: the volume at the foot of the prices is a strip under the candles (for whoever asks for it)
       view: function () { return which; }, chart: function () { return V; }, _data: function () { return cur; }, _indicators: function () { return studied._of(); }
     };
     // The toolbar's buttons that work on the flat chart alone rest while it is out of sight.
@@ -440,7 +462,7 @@ var evAddon = {
       event: function (name, a) { if (panel && name === "options" && a && a.indicators && which !== "price") host.toPrice(); },
       rescene: function () { soon(); }, // other markers, lines, orders, positions or fills
       colors: function () { if (panel) ctx.later(function () { if (V) { sig = ""; V.setOptions({ theme: "site" }); soon(); } }, 0); },
-      options: function (part) { if (panel && ("labels" in part || "locale" in part || "name" in part)) { sig = ""; soon(); } },
+      options: function (part) { if (panel && part && "volume" in part) soon(); if (panel && ("labels" in part || "locale" in part || "name" in part)) { sig = ""; soon(); } },
       refresh: function () {
         if (!panel) return;
         var TB = ctx.TB(), k, ax = TB.ax || [];

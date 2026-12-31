@@ -9,6 +9,8 @@
 //   on the price     a line is a ribbon through the depth of the row, a band's or a cloud's filling lies behind the candles and faintly before
 //                    them, a profile lies on the back wall, dots and marks keep their size
 //   with a pane      a storey under the price box: the same width and the same columns, an axis of its own
+//   the volume       that the flat chart has at the foot of its prices without being asked: a low storey, "the strip", first under the price box. On the
+//                    site's own charts alone (host.foot(); not in the library and the widgets). It is no indicator: ctx.inds() does not know of it.
 //
 // The layer handed to the 3D chart is the drawings' with the indicators put round it (ei3Make().layer).
 
@@ -20,6 +22,8 @@ var EI3_ROWS = 4;     // the indicators named in the readout of a candle
 var EI3_LEAST = 38;   // px that a storey needs
 var EI3_GAP = 0.05;   // between two storeys, in the 3D chart's units
 var EI3_ROUGH = 0.6;  // px by which a ribbon's depth may miss its line (twice that with joined candles): a third of the painting, and nobody sees it
+var EI3_FOOT = 0.17;  // the strip's part of the height
+var EI3_FOOTS = [300, 290]; // px, the width and height of a drawing that has room for it
 var EI3_PTS = 5;      // points of a line for each candle, at the most
 
 function ei3Ok(x) { return typeof x === "number" && x - x === 0; }
@@ -88,6 +92,14 @@ function ei3Heights(T, weights) {
   out.tall = whole * price;
   for (k = 1; k <= n; k++) { var h = whole * (1 - price) * weights[k] / sum; at += EI3_GAP; out.storeys.push({ down: at, h: h }); at += h; }
   out.all = at;
+  return out;
+}
+// The same with the strip of volume first under the price box, which takes its part of all the others: storeys[0] is the strip.
+function ei3Foot(T, weights) {
+  var out = ei3Heights(T * (1 - EI3_FOOT * 0.7), weights), h = T * EI3_FOOT, k;
+  for (k = 0; k < out.storeys.length; k++) out.storeys[k].down += h + EI3_GAP;
+  out.storeys.unshift({ down: EI3_GAP, h: h });
+  out.all += h + EI3_GAP;
   return out;
 }
 
@@ -255,6 +267,23 @@ function ei3Make(ctx, host, drawn) {
   }
   function over(o, more) { var x = Object.create(o), k; for (k in more) x[k] = more[k]; return x; }
   function any() { return ctx.inds().length > 0; }
+  // The strip: what the flat chart paints at the foot of its prices, by the same rule (volOverlay() in src/chart-engine.js). An item as the indicators
+  // are, so that it is painted and read like the indicator Volume, and in no list of theirs.
+  var FOOT = { own: true, foot: true, spec: { id: "", key: "foot", type: "volume" }, R: { vol: true, lines: [] } };
+  function footed() {
+    var a = ctx.inds(), k;
+    if (!host.foot() || !ctx.hasVol() || !ctx.src().hasVol || ctx.o().volume === false || ctx.paneMaxed()) return false;
+    for (k = 0; k < a.length; k++) if (a[k].spec.type === "volume" && !a[k].off) return false;
+    return true;
+  }
+  function footOnly() { return !!storeys.length && storeys[0].it.foot && storeys.length < 2; }
+  // Whether it has room beside n panes, which go first (so with them it takes twice what a pane does), and there is volume among the candles K.
+  function roomy(K, n) {
+    var w = ctx.stage.clientWidth || 640, h = ctx.stage.clientHeight || 400, v = ctx.src().v || [], G = K.groups, i;
+    if (w < EI3_FOOTS[0] || h < EI3_FOOTS[1] || (h - 110) * 0.55 / EI3_LEAST < n + (n ? 2 : 1)) return false;
+    for (i = G[0][0]; i <= G[G.length - 1][1]; i++) if (v[i] > 0) return true;
+    return false;
+  }
 
   // ---- before the grid is set ----
   // How tall the names over the chart are: px. It grows and does not shrink while the indicators and the names' width are the same (a chart opened in 3D at
@@ -274,9 +303,9 @@ function ei3Make(ctx, host, drawn) {
   function panesNow() { var p = ctx.panes(), s = [ctx.paneMaxed(), above()], k; for (k = 0; k < p.length; k++) s.push(p[k].weight); return s.join(); }
   function plan(S, K, at, tall) {
     planned = panesNow();
-    var g = G(), a = g ? list() : [], k, j, lines = [], lo = Infinity, hi = -Infinity, panes = ctx.panes(), alone = ctx.paneMaxed(), out = { tall: tall, below: null, room: null, top: 0 }, W = [panes[0] ? panes[0].weight : 3], up = [], room, ticks = [], h;
+    var g = G(), a = g ? list() : [], k, j, lines = [], lo = Infinity, hi = -Infinity, panes = ctx.panes(), alone = ctx.paneMaxed(), out = { tall: tall, below: null, room: null, top: 0 }, W = [panes[0] ? panes[0].weight : 3], up = [], room, ticks = [], h, foot = footed();
     storeys = []; left = []; no++;
-    if (!a.length || !K.c.length) return out;
+    if (!(a.length || foot) || !K.c.length) return out;
     for (k = 0; k < K.c.length; k++) { lo = Math.min(lo, K.l[k]); hi = Math.max(hi, K.h[k]); }
     room = Math.max(1, Math.floor((Math.max(60, (ctx.stage.clientHeight || 400) - 110)) * 0.55 / EI3_LEAST));
     for (k = 0; k < a.length; k++) {
@@ -292,26 +321,33 @@ function ei3Make(ctx, host, drawn) {
     out.room = ei3Room(lines, at[0], at[1], lo, hi);
     out.top = above();
     planned = panesNow();
+    foot = foot && !left.length && roomy(K, up.length);
+    if (foot) up.unshift(FOOT);
     if (!up.length) return out;
-    h = ei3Heights(tall, W);
+    h = (foot ? ei3Foot : ei3Heights)(tall, W);
     out.tall = h.tall;
     for (k = 0; k < up.length; k++) {
       var s = { it: up[k], down: h.storeys[k].down, h: h.storeys[k].h, paint: ei3Painter(), solid: null, bars: null };
       scale(s, K);
-      for (j = 0; j < s.ticks.length; j++) ticks.push({ down: s.down + s.h * (s.max - s.ticks[j].v) / (s.max - s.min), text: s.ticks[j].text });
+      // The strip has no row in the legend and its bars leave no room: its name stands at its axis, before its figures.
+      if (s.it.foot) ticks.push({ down: s.down + ((ctx.stage.clientHeight || 400) < 500 ? 0.115 : 0.06), text: nameOf(FOOT) });
+      for (j = 0; j < s.ticks.length; j++) ticks.push({ down: s.down + s.h * (s.max - s.ticks[j].v) / (s.max - s.min), text: s.ticks[j].text, hold: up[k].foot ? hold(s.ticks[j].v) : "" });
       storeys.push(s);
     }
     out.below = { h: h.all, ticks: ticks };
     return out;
   }
+  // The room that a figure of the strip keeps on the axis: that of three digits, or the picture would move when a live volume gets a digit longer.
+  function hold(v) { return v > 0 ? H().compact(888 * Math.pow(1000, Math.floor(Math.log(v) / Math.log(1000) + 1e-9)), ctx.o().locale) : ""; }
   // A storey's own axis: the flat chart's rule for a pane (autoscale() in the engine), for the bars in view; its bars, one to a candle.
   function scale(s, K) {
-    var R = s.it.R, px = Math.max(24, s.h * 200), g = G(), h = H(), o = ctx.o(), M = ed3Map({ knots: ed3Knots(K.groups, 0, 1), X: K.groups.length, s: 8, lo: 0, hi: 1, f: ei3Same, g: ei3Same, y0: 0, ky: px / 8 }), P = { price: false, ind: s.it, key: s.it.spec.id, F: { f: ei3Same, g: ei3Same }, top: 0, h: px, min: 0, max: 1 }, k, T, v;
+    var R = s.it.R, px = Math.max(24, s.h * 200), g = G(), h = H(), o = ctx.o(), M = ed3Map({ knots: ed3Knots(K.groups, 0, 1), X: K.groups.length, s: 8, lo: 0, hi: 1, f: ei3Same, g: ei3Same, y0: 0, ky: px / 8 }), P = { price: false, ind: s.it, key: s.it.spec.id, F: { f: ei3Same, g: ei3Same }, top: 0, h: px, min: 0, max: 1 }, k, T, v, v0 = 0;
     s.ticks = [];
     if (s.it.wait) { s.min = 0; s.max = 1; return; }
     if (R.vol) {
       s.vals = ei3Sums(ctx.src().v || [], K.groups);
-      P.max = s.cut = g.cut(s.vals.map(function (x) { return x || 0; }), 0, s.vals.length) || 1;
+      s.vals.forEach(function (x) { if (x > v0) v0 = x; });
+      P.max = s.cut = (g ? g.cut(s.vals.map(function (x) { return x || 0; }), 0, s.vals.length) : v0) || 1; // (the strip can be there before the engine's second script)
     } else {
       drawn.within(M, EI3_UNIT, function () { g.fit(P); }, -1);
       if (R.hist) s.vals = K.groups.map(function (q) { return R.hist[q[1]]; });
@@ -350,7 +386,7 @@ function ei3Make(ctx, host, drawn) {
   // The solids, made again when the grid, the size of the page's pixel in the box or the colours are others.
   function ready() {
     var s = st3(), g = s.geo, b = host.bars(), p = ctx.panes()[0], T = g.ticks, k, key, a, was = kept, F, log, lo, M, B, v;
-    if (!g.ok || !b || !p || !b.groups.length || b.groups.length !== s.G.C || !(s.L.fit > 0) || !G()) { solids = null; return false; }
+    if (!g.ok || !b || !p || !b.groups.length || b.groups.length !== s.G.C || !(s.L.fit > 0) || !(G() || footOnly())) { solids = null; return false; }
     key = no + "|" + s.L.fit.toFixed(3) + "|" + p.mode + "|" + g.mode;
     if (solids && key === made && geo0 === g && kept.pal === s.pal) return true;
     made = key; geo0 = g; kept = { pal: s.pal };
@@ -359,7 +395,7 @@ function ei3Make(ctx, host, drawn) {
     var knots = ed3Knots(b.groups, -g.X / 2, g.cw), many = b.groups[b.groups.length - 1][1] - b.groups[0][0] + 1 > b.groups.length * 1.5;
     M = ed3Map({ knots: knots, X: g.X, s: s.L.fit, lo: lo, hi: T.hi, f: F.f, g: F.g, y0: g.y0, ky: g.ky, bent: log });
     B = drawn.bars(g, s.G);
-    solids = []; a = list();
+    solids = []; a = G() ? list() : [];
     for (k = 0; k < a.length; k++) {
       var it = a[k];
       if (it.own || it.off || it.wait) continue;
@@ -393,7 +429,7 @@ function ei3Make(ctx, host, drawn) {
     }
     P = { price: false, ind: over(it, { R: over(R, { hist: null, vol: false, handles: null }) }), key: it.spec.id, F: { f: ei3Same, g: ei3Same }, mode: "normal", top: 0, h: M.H, min: s.min, max: s.max, ticks: [], labels: [] };
     s.B = { n: st.G.C, x0: -g.X / 2, w: g.cw, body: function (j) { return s.bars ? s.bars[j] : null; } };
-    s.solid = ei3Solid(record(P.ind, M, P), { M: M, B: s.B, cells: st.G.C, many: many, marks: marked(R) || it.ext, storey: true });
+    s.solid = ei3Solid(it.foot ? [] : record(P.ind, M, P), { M: M, B: s.B, cells: st.G.C, many: many, marks: marked(R) || it.ext, storey: true });
   }
   // Whether candle k closed higher: as its body on the flat chart, or against the candle before where there are closes alone.
   function up4(K, k, S) { return S.hasOHLC ? K.c[k] >= K.o[k] : !k || K.c[k] >= K.c[k - 1]; }
@@ -404,7 +440,7 @@ function ei3Make(ctx, host, drawn) {
   }
 
   // ---- painting ----
-  function open() { return !!V() && host.price() && any() && ready(); }
+  function open() { return !!V() && host.price() && (any() || storeys.length > 0) && ready(); }
   // How see-through the ribbons are: with many of them the candles must still be what one sees first.
   function thin(l) { var n = 0, k; for (k = 0; k < l.length; k++) n += l[k].sheets.length ? Math.min(3, l[k].sheets.length) : 0; return Math.max(0.05, Math.min(0.2, 0.7 / Math.max(1, n))); }
   function face(c, p, col) { c.beginPath(); for (var k = 0; k < 4; k++) { var q = ed3Show(C, p[k][0], p[k][1], p[k][2]); if (k) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.closePath(); if (col) { c.fillStyle = col; c.fill(); } }
@@ -554,7 +590,7 @@ function ei3Make(ctx, host, drawn) {
       drawn.write(c, { text: t, font: f, col: col(a[k]) }, x, y, "left", "middle", room, room.length);
       x += w + 12;
     }
-    for (j = 0; j < storeys.length; j++) { t = corner(storeys[j], y + 8); y = t[1]; drawn.write(c, { text: nameOf(storeys[j].it), font: f, col: col(storeys[j].it) }, t[0], y + 8, "left", "middle", room, room.length); }
+    for (j = 0; j < storeys.length; j++) if (!storeys[j].it.foot) { t = corner(storeys[j], y + 8); y = t[1]; drawn.write(c, { text: nameOf(storeys[j].it), font: f, col: col(storeys[j].it) }, t[0], y + 8, "left", "middle", room, room.length); }
   }
   function nameOf(it) { return it.R.vol ? ctx.W().volS : ctx.indName(it); }
   // An indicator's first figures at a bar, as its legend writes them.
@@ -568,12 +604,14 @@ function ei3Make(ctx, host, drawn) {
   }
   // The readout's rows: the first few with a figure there, and how many more there are; the names over the chart have the figures of all.
   function rows(j) {
-    var a = any() ? list() : [], b = host.bars(), out = [], k, t, more = 0, i;
+    var a = any() ? list() : [], b = host.bars(), out = [], k, t, more = 0, i, most = (ctx.stage.clientWidth || 640) < 520 ? EI3_ROWS / 2 : EI3_ROWS;
     if (!b || !b.groups[j]) return out;
     i = b.groups[j][1];
+    // The strip's own row does not count among those of the indicators.
+    if (storeys.length && storeys[0].it.foot && (t = figures(FOOT, i, j))) { out.push([nameOf(FOOT), t]); most++; }
     for (k = 0; k < a.length; k++) {
       if (a[k].off || a[k].wait || !(t = figures(a[k], i, j))) continue;
-      if (out.length < ((ctx.stage.clientWidth || 640) < 520 ? EI3_ROWS / 2 : EI3_ROWS)) out.push([nameOf(a[k]), t]); else more++;
+      if (out.length < most) out.push([nameOf(a[k]), t]); else more++;
     }
     if (more) out.push([ctx.W().indicators, "+" + H().fmtNum(more, 0, ctx.o().locale)]);
     return out;
@@ -626,10 +664,10 @@ function ei3Make(ctx, host, drawn) {
     // The panes of the flat chart changed since the storeys were made: one is shown alone, or has another height.
     moved: function () { return any() && host.price() && planned !== panesNow(); },
     sig: function () {
-      var a = ctx.inds(), s = [], k;
-      if (!a.length) return "";
+      var a = ctx.inds(), s = [], k, foot = footed() ? "|foot" + (G() ? 1 : 0) : "";
+      if (!a.length) return foot && foot + ctx.dataVer();
       for (k = 0; k < a.length; k++) s.push(a[k].spec.key, a[k].spec.id, a[k].off ? 1 : 0, a[k].wait ? 1 : 0, JSON.stringify([a[k].spec.color, a[k].spec.colors, a[k].spec.widths, a[k].spec.dashes]), a[k].R.futV || "");
-      return "|" + ctx.dataVer() + "|" + panesNow() + "|" + ctx.o().scale + "|" + s.join(",");
+      return "|" + ctx.dataVer() + "|" + panesNow() + "|" + ctx.o().scale + foot + "|" + s.join(",");
     },
     off: function () { if (later) { ctx.unlater(later); later = 0; } solids = null; storeys = []; kept = {}; own = {}; geo0 = null; ctx.root.classList.remove("ec-3i"); home(); },
     // For the tests.
@@ -637,4 +675,4 @@ function ei3Make(ctx, host, drawn) {
   };
 }
 
-export { ei3Make, ei3Thin, ei3Strips, ei3Sums, ei3Room, ei3Heights, ei3Solid, ei3Painter, EI3_FAR };
+export { ei3Make, ei3Thin, ei3Strips, ei3Sums, ei3Room, ei3Heights, ei3Foot, ei3Solid, ei3Painter, EI3_FAR };
